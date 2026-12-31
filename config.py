@@ -28,7 +28,14 @@ PAYMENT_CARD_NUMBER: str = os.getenv("PAYMENT_CARD_NUMBER", "8600000000000000")
 PAYMENT_CARD_HOLDER: str = os.getenv("PAYMENT_CARD_HOLDER", "LORD TARGARYEN")
 
 # Telegram Mini App / FastAPI sozlamalari
-WEBAPP_URL: str = os.getenv("WEBAPP_URL", "").strip()
+_raw_webapp = (
+    os.getenv("WEBAPP_URL", "").strip()
+    or os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    or os.getenv("RAILWAY_STATIC_URL", "").strip()
+)
+if _raw_webapp and not _raw_webapp.startswith(("http://", "https://")):
+    _raw_webapp = f"https://{_raw_webapp}"
+WEBAPP_URL: str = _raw_webapp.rstrip("/")
 API_HOST: str = os.getenv("API_HOST", "0.0.0.0")
 API_PORT: int = int(os.getenv("PORT") or os.getenv("API_PORT") or "8000")
 
