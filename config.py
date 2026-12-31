@@ -21,6 +21,11 @@ ADMIN_IDS: List[int] = [
 ADMIN_ID: int = ADMIN_IDS[0] if ADMIN_IDS else 0
 
 ANNOUNCE_CHAT_ID: str = os.getenv("ANNOUNCE_CHAT_ID", "")
+PLOT_CHANNEL_ID: str = os.getenv("PLOT_CHANNEL_ID", "") or os.getenv("ANNOUNCE_CHAT_ID", "")
+PLOT_CHANNEL_URL: str = os.getenv("PLOT_CHANNEL_URL", "").strip()
+CHAT_GROUP_ID: str = os.getenv("CHAT_GROUP_ID", "").strip()
+CHAT_GROUP_URL: str = os.getenv("CHAT_GROUP_URL", "").strip()
+BOT_USERNAME: str = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
 DB_PATH: Path = Path(os.getenv("DB_PATH", str(BASE_DIR / "shadow_of_the_dragon.db")))
 
 # Karta orqali to'lov (Donat) sozlamalari
@@ -257,16 +262,36 @@ REGION_EMOJIS: Dict[str, str] = {
     "Crownlands": "👑",
 }
 
+CASTLE_COORDS: Dict[str, Dict[str, float]] = {
+    # Leaflet CRS.Simple koordinatalari: lat=y (0 janub .. 100 shimol), lng=x (0 g'arb .. 100 sharq)
+    "Winterfell": {"x": 45, "y": 78},
+    "The Eyrie": {"x": 65, "y": 58},
+    "Runestone": {"x": 72, "y": 56},
+    "Pyke": {"x": 18, "y": 52},
+    "Riverrun": {"x": 38, "y": 49},
+    "Raventree Hall": {"x": 42, "y": 53},
+    "Stone Hedge": {"x": 45, "y": 51},
+    "Harrenhal": {"x": 51, "y": 48},
+    "Casterly Rock": {"x": 21, "y": 39},
+    "Dragonstone": {"x": 73, "y": 42},
+    "Driftmark": {"x": 70, "y": 40},
+    "King's Landing": {"x": 59, "y": 38},
+    "Storm's End": {"x": 66, "y": 27},
+    "Highgarden": {"x": 30, "y": 24},
+    "Oldtown": {"x": 23, "y": 14},
+    "Sunspear": {"x": 72, "y": 12},
+}
+
 REGION_COORDS: Dict[str, Dict[str, float]] = {
-    "The North": {"x": 48, "y": 20},
-    "Iron Islands": {"x": 20, "y": 42},
-    "Riverlands": {"x": 42, "y": 45},
-    "The Vale": {"x": 66, "y": 38},
-    "Westerlands": {"x": 24, "y": 57},
-    "Crownlands": {"x": 61, "y": 55},
-    "The Reach": {"x": 34, "y": 72},
-    "Stormlands": {"x": 64, "y": 70},
-    "Dorne": {"x": 52, "y": 87},
+    "The North": {"x": 47, "y": 76},
+    "Iron Islands": {"x": 18, "y": 52},
+    "Riverlands": {"x": 45, "y": 49},
+    "The Vale": {"x": 67, "y": 57},
+    "Westerlands": {"x": 23, "y": 39},
+    "Crownlands": {"x": 63, "y": 41},
+    "The Reach": {"x": 31, "y": 23},
+    "Stormlands": {"x": 64, "y": 27},
+    "Dorne": {"x": 56, "y": 13},
 }
 
 DEFAULT_ALLIANCES: List[str] = [

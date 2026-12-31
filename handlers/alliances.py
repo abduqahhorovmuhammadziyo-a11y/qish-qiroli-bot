@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery, Message
 from config import CREATE_ALLIANCE_COST
 from database import models
 from keyboards import inline
-from utils import texts
+from utils import chronicles, texts
 
 logger = logging.getLogger(__name__)
 router = Router(name="alliances")
@@ -122,6 +122,14 @@ async def msg_create_alliance_name(message: Message, state: FSMContext) -> None:
         return
 
     await state.clear()
+    creator = await models.get_user(message.from_user.id)
+    if creator:
+        await chronicles.post_alliance_created(
+            message.bot,
+            creator["lord_name"],
+            creator["house_name"],
+            name,
+        )
     await message.answer(msg, reply_markup=inline.back_to_main_kb())
 
 

@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from config import ANNOUNCE_CHAT_ID
 from database import models
 from keyboards import inline
-from utils import texts
+from utils import chronicles, texts
 
 logger = logging.getLogger(__name__)
 router = Router(name="throne")
@@ -82,7 +82,16 @@ async def cb_throne_attack(callback: CallbackQuery, bot: Bot) -> None:
 
     if result["won"]:
         await callback.answer("👑 G'ALABA! Temir Taxt sizniki!", show_alert=True)
+        attacker = await models.get_user(callback.from_user.id)
         asyncio.create_task(broadcast_throne_capture(bot, callback.from_user.id, result))
+        asyncio.create_task(
+            chronicles.post_throne_captured(
+                bot,
+                result["attacker_name"],
+                result["attacker_house"],
+                attacker.get("alliance_name") if attacker else None,
+            )
+        )
     else:
         await callback.answer("⚔️ Yurish mag'lubiyat bilan yakunlandi.", show_alert=True)
 

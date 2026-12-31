@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery, Message
 from config import CANONICAL_HOUSES, HOUSE_BY_CODE, REGIONS
 from database import models
 from keyboards import inline
-from utils import texts
+from utils import subscription, texts
 
 logger = logging.getLogger(__name__)
 router = Router(name="start")
@@ -76,6 +76,12 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
     if not message.from_user:
         return
     await state.clear()
+    if message.bot and not await subscription.is_user_subscribed(message.bot, message.from_user.id):
+        await message.answer(
+            subscription.subscription_required_text(),
+            reply_markup=subscription.subscription_required_kb(),
+        )
+        return
     user = await models.get_user(message.from_user.id)
     if user:
         await show_main_dashboard(message, message.from_user.id)
@@ -83,6 +89,25 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
 
     await state.set_state(RegistrationStates.lord_name)
     await message.answer(texts.welcome_new_user_text())
+
+
+@router.callback_query(F.data == "check_subscription")
+async def cb_check_subscription(callback: CallbackQuery, state: FSMContext) -> None:
+    if not callback.from_user or not callback.bot:
+        return
+    subscribed = await subscription.is_user_subscribed(callback.bot, callback.from_user.id)
+    if not subscribed:
+        await callback.answer("❌ Siz hali barcha kanallarga obuna bo'lmadingiz!", show_alert=True)
+        return
+
+    await callback.answer("✅ Obuna tasdiqlandi! Xush kelibsiz!")
+    await state.clear()
+    user = await models.get_user(callback.from_user.id)
+    if user:
+        await show_main_dashboard(callback, callback.from_user.id)
+    elif callback.message:
+        await state.set_state(RegistrationStates.lord_name)
+        await safe_edit_text(callback.message, texts.welcome_new_user_text())
 
 
 @router.message(RegistrationStates.lord_name)

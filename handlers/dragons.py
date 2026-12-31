@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery, Message
 from config import ADMIN_IDS, DRAGON_BY_CODE
 from database import models
 from keyboards import inline
-from utils import texts
+from utils import chronicles, texts
 
 logger = logging.getLogger(__name__)
 router = Router(name="dragons")
@@ -220,6 +220,15 @@ async def cb_admin_approve_payment(callback: CallbackQuery, bot: Bot) -> None:
             pass
 
     if pay:
+        winner = await models.get_user(int(pay["user_id"]))
+        if winner:
+            await chronicles.post_dragon_claimed(
+                bot,
+                winner["lord_name"],
+                winner["house_name"],
+                pay["dragon_name"],
+                int(winner.get("dragon_power_total") or 0),
+            )
         try:
             await bot.send_message(
                 chat_id=int(pay["user_id"]),
@@ -261,6 +270,15 @@ async def cb_admin_reject_payment(callback: CallbackQuery, bot: Bot) -> None:
             pass
 
     if pay:
+        winner = await models.get_user(int(pay["user_id"]))
+        if winner:
+            await chronicles.post_dragon_claimed(
+                bot,
+                winner["lord_name"],
+                winner["house_name"],
+                pay["dragon_name"],
+                int(winner.get("dragon_power_total") or 0),
+            )
         try:
             await bot.send_message(
                 chat_id=int(pay["user_id"]),

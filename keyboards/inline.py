@@ -21,7 +21,19 @@ from config import (
 
 
 def main_menu_kb(user_id: Optional[int] = None) -> InlineKeyboardMarkup:
-    rows: List[List[InlineKeyboardButton]] = [
+    rows: List[List[InlineKeyboardButton]] = []
+
+    if WEBAPP_URL and WEBAPP_URL.startswith("https://"):
+        sep = "&" if "?" in WEBAPP_URL else "?"
+        url = f"{WEBAPP_URL}{sep}user_id={user_id}" if user_id else WEBAPP_URL
+        rows.append([
+            InlineKeyboardButton(
+                text="🗺️ VESTEROS OLAMIGA KIRISH (MINI APP)",
+                web_app=WebAppInfo(url=url),
+            )
+        ])
+
+    rows.extend([
         [
             InlineKeyboardButton(text="🏰 Mening Qal'am", callback_data="menu:castle"),
             InlineKeyboardButton(text="👑 Qirollik Bandargohi", callback_data="menu:throne"),
@@ -34,17 +46,7 @@ def main_menu_kb(user_id: Optional[int] = None) -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="🤝 Ittifoqlar", callback_data="menu:alliances"),
             InlineKeyboardButton(text="🏆 Sezon Reytingi", callback_data="menu:ranking"),
         ],
-    ]
-
-    if WEBAPP_URL and WEBAPP_URL.startswith("https://"):
-        sep = "&" if "?" in WEBAPP_URL else "?"
-        url = f"{WEBAPP_URL}{sep}user_id={user_id}" if user_id else WEBAPP_URL
-        rows.append([
-            InlineKeyboardButton(
-                text="🗺️ Vesteros Xaritasi (Mini App)",
-                web_app=WebAppInfo(url=url),
-            )
-        ])
+    ])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

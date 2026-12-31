@@ -7,12 +7,15 @@ from config import (
     ASSASSIN_HIRE_COST,
     ASSASSINATION_ENERGY_COST,
     BUILDINGS_CONFIG,
+    CASTLE_COORDS,
     CREATE_ALLIANCE_COST,
     DRAGON_BY_CODE,
     DRAGON_LEVEL_UP_POWER_BONUS,
     ENERGY_REGEN_PER_HOUR,
     MAX_BUILDING_LEVEL,
     MAX_ENERGY,
+    PAYMENT_CARD_HOLDER,
+    PAYMENT_CARD_NUMBER,
     RECRUIT_PACKS,
     REGION_COORDS,
     SPY_ENERGY_COST,
@@ -1180,8 +1183,38 @@ async def get_season_ranking(limit: int = 20) -> Dict[str, Any]:
 async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
     """FastAPI /api/state uchun barcha ma'lumotlarni JSON-tayyor holda qaytarish."""
     user = await get_user(user_id) if user_id > 0 else None
+    castle = await get_castle(user_id) if user_id > 0 and user else None
+    my_dragons = await get_user_dragons(user_id) if user_id > 0 and user else []
+    alliances = await get_alliances()
     ranking = await get_season_ranking(limit=20)
     throne = ranking["throne"]
+
+    castle_info = None
+    if user and castle:
+        pending_gold, elapsed_minutes, income_per_hour = calculate_pending_gold(
+            int(castle["mine_level"]),
+            castle["last_collected"],
+            user["house_name"],
+        )
+        castle_info = {
+            **castle,
+            "pending_gold": pending_gold,
+            "elapsed_minutes": elapsed_minutes,
+            "income_per_hour": income_per_hour,
+            "upgrade_costs": {
+                k: get_upgrade_cost(k, int(castle[cfg["field"]]), user["house_name"])
+                for k, cfg in BUILDINGS_CONFIG.items()
+            },
+            "counter_intel_cost": get_counter_intel_cost(int(user.get("counter_intel_level") or 1)),
+            "recruit_packs": {
+                k: {
+                    "gold": get_recruit_cost(k, int(castle["barracks_level"])),
+                    "army": get_recruit_army_gain(k, int(castle["barracks_level"]), user["house_name"]),
+                    "energy": int(v["energy"]),
+                }
+                for k, v in RECRUIT_PACKS.items()
+            },
+        }
 
     async with get_db_connection() as conn:
         cur = await conn.execute(
@@ -1189,6 +1222,7 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
             SELECT u.user_id, u.lord_name, u.house_name, u.castle_name, u.region,
                    u.army_power, u.influence, u.is_king,
                    a.name AS alliance_name,
+                   COALESCE((SELECT COUNT(*) FROM dragons d WHERE d.user_id = u.user_id AND d.is_alive = 1), 0) AS dragons_count,
                    COALESCE((SELECT SUM(d.power) FROM dragons d WHERE d.user_id = u.user_id AND d.is_alive = 1), 0) AS dragon_power
             FROM users u
             LEFT JOIN alliances a ON a.id = u.alliance_id
@@ -1202,30 +1236,41 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
     castles = []
     for p in raw_players:
         reg = p["region"] or "Crownlands"
-        base = REGION_COORDS.get(reg, {"x": 50, "y": 50})
-        idx = region_buckets.get(reg, 0)
-        region_buckets[reg] = idx + 1
-        # Bir hududdagi qal'alarni bir-biriga ustma-ust tushmasligi uchun kichik siljitish
-        offset_x = ((idx % 3) - 1) * 4.5 if idx > 0 else 0
-        offset_y = ((idx // 3) % 3) * 4.0 if idx > 0 else 0
+        cname = p["castle_name"] or ""
+        if cname in CASTLE_COORDS:
+            base = CASTLE_COORDS[cname]
+            x_val, y_val = float(base["x"]), float(base["y"])
+        else:
+            base = REGION_COORDS.get(reg, {"x": 50, "y": 45})
+            idx = region_buckets.get(reg, 0)
+            region_buckets[reg] = idx + 1
+            offset_x = ((idx % 3) - 1) * 4.5 if idx > 0 else 0
+            offset_y = ((idx // 3) % 3) * 4.0 if idx > 0 else 0
+            x_val = max(8.0, min(92.0, float(base["x"]) + offset_x))
+            y_val = max(8.0, min(92.0, float(base["y"]) + offset_y))
+
         castles.append(
             {
                 "user_id": p["user_id"],
                 "lord_name": p["lord_name"],
                 "house_name": p["house_name"],
-                "castle_name": p["castle_name"],
+                "castle_name": cname,
                 "region": reg,
                 "alliance_name": p["alliance_name"] or "Betaraf",
                 "total_power": int(p["army_power"]) + int(p["dragon_power"]),
+                "dragons_count": int(p["dragons_count"]),
                 "influence": int(p["influence"]),
                 "is_king": bool(p["is_king"]),
-                "x": round(max(8, min(92, base["x"] + offset_x)), 1),
-                "y": round(max(8, min(92, base["y"] + offset_y)), 1),
+                "x": round(x_val, 1),
+                "y": round(y_val, 1),
             }
         )
 
     return {
         "user": user,
+        "castle": castle_info,
+        "my_dragons": my_dragons,
+        "alliances": alliances,
         "throne": {
             "holder_id": throne.get("holder_id"),
             "holder_lord_name": throne.get("holder_lord_name"),
@@ -1233,6 +1278,10 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
             "npc_defense": throne.get("npc_defense", 5000),
             "season_number": throne.get("season_number", 1),
             "season_end_date": throne.get("season_end_date"),
+        },
+        "payment_card": {
+            "number": PAYMENT_CARD_NUMBER,
+            "holder": PAYMENT_CARD_HOLDER,
         },
         "castles": castles,
         "ranking": {

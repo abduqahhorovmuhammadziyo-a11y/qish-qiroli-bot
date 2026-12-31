@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery, Message
 
 from database import models
 from keyboards import inline
-from utils import texts
+from utils import chronicles, texts
 
 logger = logging.getLogger(__name__)
 router = Router(name="assassins")
@@ -194,6 +194,11 @@ async def cb_exec_assassination(callback: CallbackQuery, bot: Bot) -> None:
 
     if result["success"]:
         await callback.answer("🩸 Suiqasd muvaffaqiyatli!", show_alert=True)
+        await chronicles.post_assassination_success(
+            bot,
+            result["target"]["house_name"],
+            result["outcome_text"],
+        )
         await notify_victim(
             bot,
             target_id,

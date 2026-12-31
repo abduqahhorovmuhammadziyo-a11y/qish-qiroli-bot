@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Shadow of the Dragon: Westeros</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header -->
+  <div class="app-shell" id="app-shell">
+    <!-- Sticky Top Resource Bar -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-icon">🐉</span>
@@ -18,102 +22,103 @@
           <p class="subtitle">Westeros • Sezon <span id="season-num">1</span></p>
         </div>
       </div>
-      <div class="user-pill" id="user-pill">Yuklanmoqda...</div>
+      <div class="res-strip" id="res-strip">
+        <span id="stat-gold">0🪙</span>
+        <span id="stat-energy">100⚡</span>
+        <span id="stat-power">0⚔️</span>
+      </div>
     </header>
 
-    <!-- Main Scroll Area -->
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+    <!-- Floating Coin Container -->
+    <div id="coin-fx" class="coin-fx"></div>
+
     <main class="content">
-      <!-- TAB 1: WESTEROS MAP -->
+      <!-- TAB 1: REAL LEAFLET WESTEROS MAP -->
       <section id="tab-map" class="tab-panel active">
-        <div class="section-title">
-          <h2>🗺️ Vesteros Strategik Xaritasi</h2>
-          <p>Qal'a nuqtasini bosing — Lord va sulola ma'lumotlari ochiladi.</p>
+        <div class="map-frame">
+          <div id="westeros-map" class="leaflet-map"></div>
+          <div class="fog-overlay"></div>
+          <div class="map-legend">
+            <span><i class="dot blacks"></i> Qoralar</span>
+            <span><i class="dot greens"></i> Yashillar</span>
+            <span><i class="dot neutral"></i> Betaraf</span>
+            <span><i class="dot king"></i> Qirol</span>
+          </div>
         </div>
-
-        <div class="map-card">
-          <svg viewBox="0 0 100 100" class="westeros-svg" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <radialGradient id="seaGrad" cx="50%" cy="45%" r="65%">
-                <stop offset="0%" stop-color="#1d2433" />
-                <stop offset="100%" stop-color="#0b0d12" />
-              </radialGradient>
-              <linearGradient id="landGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#2a2320" />
-                <stop offset="50%" stop-color="#1e1918" />
-                <stop offset="100%" stop-color="#29211b" />
-              </linearGradient>
-            </defs>
-            <rect x="0" y="0" width="100" height="100" fill="url(#seaGrad)" />
-            <!-- Stylized Westeros Continent Silhouette -->
-            <path d="M 30 8 L 62 7 L 68 18 L 62 28 L 57 35 L 74 37 L 78 46 L 68 53 L 71 62 L 73 73 L 64 81 L 60 91 L 41 92 L 31 85 L 25 76 L 19 68 L 16 55 L 22 48 L 14 40 L 23 33 L 31 28 L 28 16 Z"
-                  fill="url(#landGrad)" stroke="#d4af37" stroke-opacity="0.35" stroke-width="0.6" />
-            <!-- Region Labels -->
-            <text x="48" y="15" class="reg-label">THE NORTH</text>
-            <text x="66" y="34" class="reg-label">THE VALE</text>
-            <text x="41" y="40" class="reg-label">RIVERLANDS</text>
-            <text x="23" y="53" class="reg-label">WESTERLANDS</text>
-            <text x="33" y="67" class="reg-label">THE REACH</text>
-            <text x="64" y="65" class="reg-label">STORMLANDS</text>
-            <text x="51" y="83" class="reg-label">DORNE</text>
-            <text x="19" y="39" class="reg-label">IRON IS.</text>
-          </svg>
-
-          <!-- Iron Throne Center Marker -->
-          <button class="throne-marker" id="throne-marker" style="left: 59%; top: 56%;" title="Qirollik Bandargohi (Temir Taxt)">
-            👑
-          </button>
-
-          <!-- Dynamic Castles Container -->
-          <div id="castles-layer" class="castles-layer"></div>
-        </div>
-
-        <div id="castle-info" class="info-card">
-          <div class="info-empty">Xaritadagi qal'a yoki 👑 Temir Taxtni bosing.</div>
-        </div>
+        <p class="map-hint">🔍 Xaritani yaqinlashtiring / suring. Qal'ani bosib josuslik yoki suiqasd yuboring.</p>
       </section>
 
-      <!-- TAB 2: DRAGONS GALLERY -->
+      <!-- TAB 2: CASTLE & ASSASSIN GUILD -->
+      <section id="tab-castle" class="tab-panel">
+        <div id="castle-panel"></div>
+      </section>
+
+      <!-- TAB 3: DRAGONS -->
       <section id="tab-dragons" class="tab-panel">
         <div class="section-title">
-          <h2>🐉 Ajdarholar Galereyasi</h2>
-          <p>Xarid qilish uchun botdagi <b>Ajdarholar Ini → Bozori</b> bo'limiga o'ting.</p>
+          <h2>🐉 Mening Ajdarholarim</h2>
+          <p>Ajdarholar kuchi umumiy jangovar qudratingizga qo'shiladi.</p>
+        </div>
+        <div id="my-dragons-list" class="stack"></div>
+
+        <div class="section-title" style="margin-top:16px;">
+          <h2>🔥 Ajdarholar Bozori</h2>
+          <p>Oltin yoki karta orqali gigant ajdarholarni qo'lga kiriting.</p>
         </div>
         <div id="dragons-grid" class="dragons-grid"></div>
       </section>
 
-      <!-- TAB 3: SEASON THRONE & RANKING -->
-      <section id="tab-ranking" class="tab-panel">
-        <div class="section-title">
-          <h2>🏆 Sezon Taxti va Reyting</h2>
-          <p>1-o'rin — Temir Taxt egasi, 2–3-o'rinlar — eng yuqori obro'.</p>
-        </div>
-
+      <!-- TAB 4: THRONE, RANKING & ALLIANCES -->
+      <section id="tab-throne" class="tab-panel">
         <div id="throne-hero" class="throne-hero"></div>
         <div id="podium-row" class="podium-row"></div>
-        <div class="ranking-card">
-          <h3>Top-20 Lordlar</h3>
+        <div class="glass-card">
+          <h3>🏆 Top-20 Lordlar</h3>
           <div id="ranking-list" class="ranking-list"></div>
+        </div>
+        <div class="glass-card" style="margin-top:12px;">
+          <h3>🤝 Ittifoqlar</h3>
+          <div id="alliances-list" class="stack"></div>
+          <div class="create-ally">
+            <input type="text" id="new-ally-name" placeholder="Yangi ittifoq nomi (5,000🪙)" maxlength="40" />
+            <button class="btn gold-btn" id="btn-create-ally">➕ Ochish</button>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation -->
+    <!-- Bottom Sheet Modal (Castle / Spy / Kill / Premium Pay) -->
+    <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+    <div id="bottom-sheet" class="bottom-sheet hidden">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" id="sheet-close">✕</button>
+      <div id="sheet-content"></div>
+    </div>
+
+    <!-- Bottom Navigation (4 Tabs) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="map">
         <span>🗺️</span>
         <small>Xarita</small>
       </button>
+      <button class="nav-btn" data-tab="castle">
+        <span>🏰</span>
+        <small>Qal'a</small>
+      </button>
       <button class="nav-btn" data-tab="dragons">
         <span>🐉</span>
         <small>Ajdarholar</small>
       </button>
-      <button class="nav-btn" data-tab="ranking">
-        <span>🏆</span>
-        <small>Reyting</small>
+      <button class="nav-btn" data-tab="throne">
+        <span>👑</span>
+        <small>Taxt</small>
       </button>
     </nav>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
