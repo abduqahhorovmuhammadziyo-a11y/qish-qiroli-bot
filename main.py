@@ -19,7 +19,7 @@ from aiogram.types import (
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from api.server import app as fastapi_app, set_bot_instance
-from config import API_HOST, API_PORT, BOT_TOKEN, ENERGY_REGEN_PER_HOUR, WEBAPP_URL
+from config import API_HOST, API_PORT, BOT_TOKEN, DB_PATH, ENERGY_REGEN_PER_HOUR, WEBAPP_URL
 from database import init_db, models
 from handlers import (
     alliances_router,
@@ -169,7 +169,7 @@ async def run_bot() -> None:
 
 async def main() -> None:
     await init_db()
-    logger.info("✅ Ma'lumotlar bazasi tayyor.")
+    logger.info("✅ Ma'lumotlar bazasi tayyor: %s", DB_PATH)
 
     tasks = [asyncio.create_task(run_fastapi())]
     if BOT_TOKEN:

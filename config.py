@@ -26,7 +26,15 @@ PLOT_CHANNEL_URL: str = os.getenv("PLOT_CHANNEL_URL", "").strip()
 CHAT_GROUP_ID: str = os.getenv("CHAT_GROUP_ID", "").strip()
 CHAT_GROUP_URL: str = os.getenv("CHAT_GROUP_URL", "").strip()
 BOT_USERNAME: str = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
-DB_PATH: Path = Path(os.getenv("DB_PATH", str(BASE_DIR / "shadow_of_the_dragon.db")))
+_env_db_path = os.getenv("DB_PATH", "").strip()
+if _env_db_path:
+    DB_PATH: Path = Path(_env_db_path)
+elif Path("/data").exists() and os.access("/data", os.W_OK):
+    DB_PATH = Path("/data/shadow_of_the_dragon.db")
+elif Path("/var/data").exists() and os.access("/var/data", os.W_OK):
+    DB_PATH = Path("/var/data/shadow_of_the_dragon.db")
+else:
+    DB_PATH = BASE_DIR / "shadow_of_the_dragon.db"
 
 # Karta orqali to'lov (Donat) sozlamalari
 PAYMENT_CARD_NUMBER: str = os.getenv("PAYMENT_CARD_NUMBER", "8600000000000000")
