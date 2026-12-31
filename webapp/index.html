@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shadow of the Dragon: Westeros</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon">🐉</span>
+        <div>
+          <h1>SHADOW OF THE DRAGON</h1>
+          <p class="subtitle">Westeros • Sezon <span id="season-num">1</span></p>
+        </div>
+      </div>
+      <div class="user-pill" id="user-pill">Yuklanmoqda...</div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="content">
+      <!-- TAB 1: WESTEROS MAP -->
+      <section id="tab-map" class="tab-panel active">
+        <div class="section-title">
+          <h2>🗺️ Vesteros Strategik Xaritasi</h2>
+          <p>Qal'a nuqtasini bosing — Lord va sulola ma'lumotlari ochiladi.</p>
+        </div>
+
+        <div class="map-card">
+          <svg viewBox="0 0 100 100" class="westeros-svg" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="seaGrad" cx="50%" cy="45%" r="65%">
+                <stop offset="0%" stop-color="#1d2433" />
+                <stop offset="100%" stop-color="#0b0d12" />
+              </radialGradient>
+              <linearGradient id="landGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2a2320" />
+                <stop offset="50%" stop-color="#1e1918" />
+                <stop offset="100%" stop-color="#29211b" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="100" height="100" fill="url(#seaGrad)" />
+            <!-- Stylized Westeros Continent Silhouette -->
+            <path d="M 30 8 L 62 7 L 68 18 L 62 28 L 57 35 L 74 37 L 78 46 L 68 53 L 71 62 L 73 73 L 64 81 L 60 91 L 41 92 L 31 85 L 25 76 L 19 68 L 16 55 L 22 48 L 14 40 L 23 33 L 31 28 L 28 16 Z"
+                  fill="url(#landGrad)" stroke="#d4af37" stroke-opacity="0.35" stroke-width="0.6" />
+            <!-- Region Labels -->
+            <text x="48" y="15" class="reg-label">THE NORTH</text>
+            <text x="66" y="34" class="reg-label">THE VALE</text>
+            <text x="41" y="40" class="reg-label">RIVERLANDS</text>
+            <text x="23" y="53" class="reg-label">WESTERLANDS</text>
+            <text x="33" y="67" class="reg-label">THE REACH</text>
+            <text x="64" y="65" class="reg-label">STORMLANDS</text>
+            <text x="51" y="83" class="reg-label">DORNE</text>
+            <text x="19" y="39" class="reg-label">IRON IS.</text>
+          </svg>
+
+          <!-- Iron Throne Center Marker -->
+          <button class="throne-marker" id="throne-marker" style="left: 59%; top: 56%;" title="Qirollik Bandargohi (Temir Taxt)">
+            👑
+          </button>
+
+          <!-- Dynamic Castles Container -->
+          <div id="castles-layer" class="castles-layer"></div>
+        </div>
+
+        <div id="castle-info" class="info-card">
+          <div class="info-empty">Xaritadagi qal'a yoki 👑 Temir Taxtni bosing.</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DRAGONS GALLERY -->
+      <section id="tab-dragons" class="tab-panel">
+        <div class="section-title">
+          <h2>🐉 Ajdarholar Galereyasi</h2>
+          <p>Xarid qilish uchun botdagi <b>Ajdarholar Ini → Bozori</b> bo'limiga o'ting.</p>
+        </div>
+        <div id="dragons-grid" class="dragons-grid"></div>
+      </section>
+
+      <!-- TAB 3: SEASON THRONE & RANKING -->
+      <section id="tab-ranking" class="tab-panel">
+        <div class="section-title">
+          <h2>🏆 Sezon Taxti va Reyting</h2>
+          <p>1-o'rin — Temir Taxt egasi, 2–3-o'rinlar — eng yuqori obro'.</p>
+        </div>
+
+        <div id="throne-hero" class="throne-hero"></div>
+        <div id="podium-row" class="podium-row"></div>
+        <div class="ranking-card">
+          <h3>Top-20 Lordlar</h3>
+          <div id="ranking-list" class="ranking-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="map">
+        <span>🗺️</span>
+        <small>Xarita</small>
+      </button>
+      <button class="nav-btn" data-tab="dragons">
+        <span>🐉</span>
+        <small>Ajdarholar</small>
+      </button>
+      <button class="nav-btn" data-tab="ranking">
+        <span>🏆</span>
+        <small>Reyting</small>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
