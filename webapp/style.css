@@ -268,24 +268,46 @@ body {
 .create-ally-box { margin-top: 10px; }
 .create-ally-box input { width: 100%; }
 
-/* DRAGONS GALLERY */
-.dragons-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+/* DRAGONS GALLERY — Square image on left next to info & buy button */
+.dragons-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .dragon-card {
-  border-radius: 16px; overflow: hidden;
-  border: 1px solid rgba(212,175,55,0.4);
-  background: #141620; box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(212,175,55,0.42);
+  background: #141620; box-shadow: 0 8px 22px rgba(0,0,0,0.55);
 }
-.dragon-portrait { position: relative; height: 138px; overflow: hidden; background: #0c0d14; }
+.dragon-portrait {
+  position: relative;
+  width: 112px;
+  min-width: 112px;
+  height: 112px;
+  overflow: hidden;
+  background: #0c0d14;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(212,175,55,0.28);
+}
 .dragon-portrait img, .dragon-portrait svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dragon-badge {
-  position: absolute; top: 8px; right: 8px;
-  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-  background: rgba(0,0,0,0.72); border: 1px solid var(--gold); color: var(--gold-bright);
+  position: absolute; top: 5px; left: 5px;
+  font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+  background: rgba(0,0,0,0.78); border: 1px solid var(--gold); color: var(--gold-bright);
 }
-.dragon-body { padding: 12px; }
-.dragon-name { font-family: "Cinzel", Georgia, serif; font-size: 14px; font-weight: 700; color: var(--gold-bright); }
-.dragon-desc { font-size: 11px; color: var(--muted); margin: 4px 0 10px; }
-.dragon-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+.dragon-body {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dragon-name { font-family: "Cinzel", Georgia, serif; font-size: 13px; font-weight: 700; color: var(--gold-bright); line-height: 1.2; }
+.dragon-desc {
+  font-size: 10.5px; color: var(--muted); margin: 3px 0 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dragon-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
 
 /* THRONE & RANKING */
 .throne-hero {
