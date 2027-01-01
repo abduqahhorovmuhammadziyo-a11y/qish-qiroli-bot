@@ -329,19 +329,15 @@ function initLeafletMap() {
   document.getElementById("btn-map-zin").onclick = () => map.zoomIn(0.5);
   document.getElementById("btn-map-zout").onclick = () => map.zoomOut(0.5);
 
-  [
-    ["THE NORTH", 78, 46], ["IRON ISLANDS", 54, 17], ["THE VALE", 59, 68],
-    ["RIVERLANDS", 51, 43], ["WESTERLANDS", 40, 21], ["CROWNLANDS", 41, 61],
-    ["THE REACH", 24, 30], ["STORMLANDS", 27, 65], ["DORNE", 12, 54],
-  ].forEach(([name, lat, lng]) => {
-    L.marker([lat, lng], {
-      interactive: false,
-      icon: L.divIcon({ className: "", html: `<div class="region-map-label">${name}</div>`, iconSize: [120, 18], iconAnchor: [60, 9] }),
-    }).addTo(map);
-  });
-
   markersLayer = L.layerGroup().addTo(map);
   updateMapLod();
+}
+
+function fmtCompact(n) {
+  n = Number(n || 0);
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+  return String(n);
 }
 
 function renderMapMarkers(state) {
@@ -376,20 +372,18 @@ function renderMapMarkers(state) {
   (state.castles || []).forEach((c) => {
     const ally = (c.alliance_name || "").toLowerCase();
     const cls = c.is_king ? "king" : (ally.includes("qora") || ally.includes("black") ? "blacks" : (ally.includes("yashil") || ally.includes("green") ? "greens" : "neutral"));
-    const bannerColor = cls === "blacks" ? "#e53e3e" : (cls === "greens" ? "#38a169" : "#d4af37");
 
     L.marker([c.y, c.x], {
       icon: L.divIcon({
         className: "",
         html: `<div class="lod-marker ${cls}">
-          <div class="lod-dot"></div>
-          <svg class="lod-mid-svg" viewBox="0 0 24 24" fill="${bannerColor}" stroke="#f3efe4" stroke-width="1.2">
-            <path d="M4 21V9l4-3 4 3 4-3 4 3v12H4z"/>
-          </svg>
-          <div class="lod-high-card">
-            ${getBuildingSvg("keep", c.is_king ? 9 : 4)}
-            <span class="lh-name">${esc(c.lord_name)}</span>
-            <span class="lh-tag">${esc(c.house_name)} • ${fmt(c.total_power)}</span>
+          <div class="shield-pin">
+            <svg class="shield-svg" viewBox="0 0 28 32">
+              <path class="shield-fill" d="M14 2L3 6v10c0 7 4.7 12.1 11 14 6.3-1.9 11-7 11-14V6L14 2z" stroke="#f5d76e" stroke-width="2"/>
+              <path d="M9 21v-8l2.5-2 2.5 2 2.5-2 2.5 2v8H9z" fill="#fff" opacity="0.9"/>
+            </svg>
+            <div class="shield-power">${fmtCompact(c.total_power)}</div>
+            <div class="shield-banner">${esc(c.castle_name)} • ${esc(c.lord_name)}</div>
           </div>
         </div>`,
         iconSize: [0, 0], iconAnchor: [0, 0],
@@ -415,52 +409,37 @@ function renderMapMarkers(state) {
 }
 
 // ============================================================
-// 2.5D / 3D CASTLE VIEWPORT (PAN, ZOOM, CAMERA TOGGLE)
+// 2.5D / 3D ILLUSTRATED CASTLE VIEWPORT (Taxtlar afsonasi style)
 // ============================================================
 const BUILDINGS_META = [
-  { key: "keep", field: "keep_level", name: "Valyrian Keep", x: 50, y: 26, bonus: "Boshqa binolar limiti" },
-  { key: "mine", field: "mine_level", name: "Obsidian Mine", x: 20, y: 46, bonus: "+150 oltin/soat" },
-  { key: "barracks", field: "barracks_level", name: "War Barracks", x: 80, y: 46, bonus: "+1,000 qo'shin limiti" },
-  { key: "assassin", field: "assassin_level", name: "Shadow Sanctum", x: 24, y: 74, bonus: "+4% suiqasd bonusi" },
-  { key: "dragon_pit", field: "dragon_pit_level", name: "Dragon Pit", x: 50, y: 72, bonus: "+5% ajdarho kuchi" },
-  { key: "tower", field: "tower_level", name: "Scorpion Tower", x: 77, y: 74, bonus: "+250 himoya kuchi" },
+  { key: "keep", field: "keep_level", name: "Qal'a", x: 50, y: 24, bonus: "Boshqa binolar limiti" },
+  { key: "mine", field: "mine_level", name: "Oltin Koni", x: 24, y: 40, bonus: "+150 oltin/soat" },
+  { key: "barracks", field: "barracks_level", name: "Kazarma", x: 72, y: 42, bonus: "+1,000 qo'shin limiti" },
+  { key: "assassin", field: "assassin_level", name: "Assasinlar", x: 27, y: 60, bonus: "+4% suiqasd bonusi" },
+  { key: "dragon_pit", field: "dragon_pit_level", name: "Ajdarho Ini", x: 50, y: 76, bonus: "+5% ajdarho kuchi" },
+  { key: "tower", field: "tower_level", name: "Minora", x: 76, y: 63, bonus: "+250 himoya kuchi" },
 ];
 
 function applyCastleTransform() {
   const st = document.getElementById("castle-stage");
   if (!st) return;
   st.classList.toggle("cam-3d", camMode === "3d");
-  st.style.transform = `translate(calc(-50% + ${camX}px), calc(-50% + ${camY}px)) scale(${camScale})`;
 }
 
 function bindCastleControls() {
-  const vp = document.getElementById("castle-viewport");
-  if (!vp) return;
-  vp.onpointerdown = (e) => {
-    if (e.target.closest(".iso-bldg") || e.target.closest(".coin-bubble")) return;
-    dragStart = { x: e.clientX - camX, y: e.clientY - camY };
-  };
-  vp.onpointermove = (e) => {
-    if (!dragStart) return;
-    camX = Math.max(-110, Math.min(110, e.clientX - dragStart.x));
-    camY = Math.max(-80, Math.min(80, e.clientY - dragStart.y));
-    applyCastleTransform();
-  };
-  vp.onpointerup = vp.onpointercancel = () => { dragStart = null; };
+  // Handled cleanly via static aspect-ratio frame & 3D tilt toggle
 }
 
-function toggleCameraMode() {
+function toggleCameraMode(mode) {
   playSfx("click");
-  camMode = camMode === "2.5d" ? "3d" : "2.5d";
-  const btn = document.getElementById("btn-cam-toggle");
-  if (btn) btn.textContent = camMode === "2.5d" ? "2.5D | 3D" : "3D | 2.5D";
+  camMode = mode || (camMode === "2.5d" ? "3d" : "2.5d");
+  document.querySelectorAll(".cam-toggle-group button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === camMode);
+  });
   applyCastleTransform();
 }
 
-function zoomCastle(delta) {
-  camScale = Math.max(0.65, Math.min(1.5, camScale + delta));
-  applyCastleTransform();
-}
+function zoomCastle() {}
 
 function renderCastleTab(state) {
   const el = document.getElementById("castle-panel");
@@ -469,19 +448,34 @@ function renderCastleTab(state) {
     return;
   }
   const c = state.castle;
+  const u = state.user;
   const activeMap = {};
   (c.active_upgrades || []).forEach((a) => { activeMap[a.building_type] = a; });
+
+  const keepLvl = Number(c.keep_level || 1);
+  const keepCost = c.upgrade_costs.keep;
+  const keepPct = Math.min(100, Math.round((keepLvl / 10) * 100));
 
   const nodes = BUILDINGS_META.map((b) => {
     const lvl = Number(c[b.field] || 0);
     const up = activeMap[b.key];
     const sel = selectedBuilding === b.key ? "selected" : "";
+    const cost = c.upgrade_costs[b.key];
+    const canUp = !up && lvl < 10 && (b.key === "keep" || lvl < keepLvl) && u.gold >= cost;
+
     const coinBubble = (b.key === "mine" && c.pending_gold >= 10)
-      ? `<div class="coin-bubble" onclick="event.stopPropagation();collectGold()">+${fmt(c.pending_gold)} Oltin</div>` : "";
-    const scaffold = up ? `<div class="iso-scaffold">QURILMOQDA</div><div class="iso-timer" data-finish="${esc(up.finish_at)}">${fmtTime(up.remaining_seconds)}</div>` : "";
-    return `<div class="iso-bldg ${sel}" style="left:${b.x}%;top:${b.y}%;" onclick="selectBuilding('${b.key}')">
-      ${coinBubble}${scaffold}${getBuildingSvg(b.key, lvl)}
-      <div class="iso-tag">${b.name} [Lvl ${lvl}]</div>
+      ? `<div class="coin-bubble" onclick="event.stopPropagation();collectGold()">+${fmtCompact(c.pending_gold)}</div>` : "";
+    const timerBadge = up
+      ? `<div class="iso-timer" data-finish="${esc(up.finish_at)}">${fmtTime(up.remaining_seconds)}</div>` : "";
+    const upDot = canUp ? `<span class="pin-up-dot">▲</span>` : "";
+
+    return `<div class="bldg-pin ${sel}" style="left:${b.x}%;top:${b.y}%;" onclick="selectBuilding('${b.key}')">
+      ${coinBubble}${timerBadge}
+      <div class="pin-row">
+        <span class="pin-lvl">${lvl}</span>
+        <span class="pin-name">${b.name}</span>
+        ${upDot}
+      </div>
     </div>`;
   }).join("");
 
@@ -497,24 +491,32 @@ function renderCastleTab(state) {
   const ch = state.chests || { free_ready: false, free_remaining_seconds: 0, royal_cost: 1500 };
 
   el.innerHTML = `
-    <div class="castle-toolbar">
-      <button class="pill-btn" id="btn-cam-toggle" onclick="toggleCameraMode()">${camMode === "2.5d" ? "2.5D | 3D" : "3D | 2.5D"}</button>
-      <div style="display:flex;gap:4px;">
-        <button class="pill-btn" onclick="zoomCastle(-0.12)">−</button>
-        <button class="pill-btn" onclick="zoomCastle(0.12)">+</button>
-      </div>
-    </div>
-    <div class="castle-viewport" id="castle-viewport">
-      <div class="castle-stage ${camMode === "3d" ? "cam-3d" : ""}" id="castle-stage" style="transform:translate(calc(-50% + ${camX}px), calc(-50% + ${camY}px)) scale(${camScale});">
-        <div class="castle-ground">
-          <div class="valyrian-wall"></div>
-          <div class="torch-glow" style="left:16%;top:22%;"></div>
-          <div class="torch-glow" style="right:16%;top:22%;"></div>
-          <div class="torch-glow" style="left:16%;bottom:20%;"></div>
-          <div class="torch-glow" style="right:16%;bottom:20%;"></div>
-          ${nodes}
+    <div class="keep-banner">
+      <div class="keep-banner-left">
+        <div class="keep-lvl-box">${keepLvl}</div>
+        <div style="min-width:0;flex:1;">
+          <div class="keep-banner-title">QAL'A · ${keepLvl}-DARAJA</div>
+          <div class="keep-banner-sub">${esc(u.castle_name)} • Qo'shin ${fmt(u.army_power)}/${fmt(c.army_limit)}</div>
+          <div class="keep-progress"><i style="width:${keepPct}%;"></i></div>
         </div>
       </div>
+      <button class="btn gold-btn" onclick="selectBuilding('keep')">YAXSHILASH<br/><span style="font-size:9px;">${fmt(keepCost)}</span></button>
+    </div>
+
+    <div class="castle-toolbar">
+      <span style="font-size:10.5px;color:#9da4b8;">Binoni bosib boshqaring</span>
+      <div class="cam-toggle-group">
+        <button data-mode="3d" class="${camMode === "3d" ? "active" : ""}" onclick="toggleCameraMode('3d')">3D</button>
+        <button data-mode="2.5d" class="${camMode === "2.5d" ? "active" : ""}" onclick="toggleCameraMode('2.5d')">2.5D</button>
+      </div>
+    </div>
+
+    <div class="castle-viewport" id="castle-viewport">
+      <div class="castle-stage ${camMode === "3d" ? "cam-3d" : ""}" id="castle-stage">
+        <img class="castle-bg-img" src="/static/assets/castle_bg.jpg" alt="Castle" />
+        ${nodes}
+      </div>
+      ${c.pending_gold >= 10 ? `<button class="castle-collect-fab" onclick="collectGold()">+${fmtCompact(c.pending_gold)} Oltin</button>` : ""}
     </div>
 
     <div class="glass-card">
@@ -538,7 +540,6 @@ function renderCastleTab(state) {
       <div class="stack">${questsHtml}</div>
     </div>
   `;
-  bindCastleControls();
 }
 
 function selectBuilding(bkey) {
