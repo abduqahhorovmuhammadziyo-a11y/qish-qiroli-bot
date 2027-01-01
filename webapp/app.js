@@ -329,6 +329,18 @@ function initLeafletMap() {
   document.getElementById("btn-map-zin").onclick = () => map.zoomIn(0.5);
   document.getElementById("btn-map-zout").onclick = () => map.zoomOut(0.5);
 
+  // Clean subtle serif region labels for the new text-free Westeros war-table map
+  [
+    ["THE NORTH", 79, 48], ["IRON ISLANDS", 49, 28], ["THE VALE", 53, 62],
+    ["RIVERLANDS", 46, 46], ["WESTERLANDS", 36, 33], ["CROWNLANDS", 39, 63],
+    ["THE REACH", 22, 41], ["STORMLANDS", 27, 65], ["DORNE", 10, 52],
+  ].forEach(([name, lat, lng]) => {
+    L.marker([lat, lng], {
+      interactive: false,
+      icon: L.divIcon({ className: "", html: `<div class="region-map-label">${name}</div>`, iconSize: [120, 18], iconAnchor: [60, 9] }),
+    }).addTo(map);
+  });
+
   markersLayer = L.layerGroup().addTo(map);
   updateMapLod();
 }
@@ -345,8 +357,8 @@ function renderMapMarkers(state) {
   markersLayer.clearLayers();
   const throne = state.throne;
 
-  // King's Landing Crown
-  L.marker([38, 59], {
+  // King's Landing Crown (Blackwater Bay on new Westeros map)
+  L.marker([38, 61], {
     zIndexOffset: 900,
     icon: L.divIcon({
       className: "",
@@ -441,6 +453,38 @@ function toggleCameraMode(mode) {
 
 function zoomCastle() {}
 
+function getRegionTheme(region) {
+  const r = String(region || "").toLowerCase();
+  if (r.includes("north")) return { img: "/static/assets/castle_north.jpg", fx: "snow", label: "Qish • Qor", cls: "" };
+  if (r.includes("vale")) return { img: "/static/assets/castle_vale.jpg", fx: "mist", label: "Tog' • Bulut", cls: "" };
+  if (r.includes("crown")) return { img: "/static/assets/castle_crownlands.jpg", fx: "embers", label: "Dragonstone • Olov", cls: "" };
+  if (r.includes("iron")) return { img: "/static/assets/castle_crownlands.jpg", fx: "rain", label: "Orollar • Shamol", cls: "region-iron" };
+  if (r.includes("storm")) return { img: "/static/assets/castle_bg.jpg", fx: "rain", label: "Bo'ron • Yomg'ir", cls: "region-stormlands" };
+  if (r.includes("dorne")) return { img: "/static/assets/castle_bg.jpg", fx: "embers", label: "Sahro • Quyosh", cls: "region-dorne" };
+  if (r.includes("reach")) return { img: "/static/assets/castle_bg.jpg", fx: "mist", label: "Bog'lar • Quyosh", cls: "region-reach" };
+  if (r.includes("wester")) return { img: "/static/assets/castle_bg.jpg", fx: "mist", label: "Oltin Tepaliklar", cls: "region-westerlands" };
+  return { img: "/static/assets/castle_bg.jpg", fx: "mist", label: "Daryo • Tuman", cls: "" };
+}
+
+function buildWeatherParticles(fxType) {
+  if (fxType === "snow") {
+    return Array.from({ length: 24 }, (_, i) =>
+      `<i class="snowflake" style="left:${(i * 4.3) % 100}%;animation-duration:${4 + (i % 5) * 1.1}s;animation-delay:-${(i * 0.7) % 5}s;"></i>`
+    ).join("");
+  }
+  if (fxType === "embers") {
+    return Array.from({ length: 18 }, (_, i) =>
+      `<i class="ember" style="left:${(i * 5.7) % 100}%;animation-duration:${3.5 + (i % 4) * 0.9}s;animation-delay:-${(i * 0.6) % 4}s;"></i>`
+    ).join("");
+  }
+  if (fxType === "rain") {
+    return Array.from({ length: 28 }, (_, i) =>
+      `<i class="raindrop" style="left:${(i * 3.8) % 105}%;animation-duration:${0.75 + (i % 4) * 0.18}s;animation-delay:-${(i * 0.23) % 2}s;"></i>`
+    ).join("");
+  }
+  return `<div class="mist-band" style="top:14%;"></div><div class="mist-band" style="bottom:12%;animation-delay:-7s;"></div>`;
+}
+
 function renderCastleTab(state) {
   const el = document.getElementById("castle-panel");
   if (!state.user || !state.castle) {
@@ -449,6 +493,8 @@ function renderCastleTab(state) {
   }
   const c = state.castle;
   const u = state.user;
+  const theme = getRegionTheme(u.region);
+  const weatherHtml = buildWeatherParticles(theme.fx);
   const activeMap = {};
   (c.active_upgrades || []).forEach((a) => { activeMap[a.building_type] = a; });
 
@@ -513,9 +559,11 @@ function renderCastleTab(state) {
 
     <div class="castle-viewport" id="castle-viewport">
       <div class="castle-stage ${camMode === "3d" ? "cam-3d" : ""}" id="castle-stage">
-        <img class="castle-bg-img" src="/static/assets/castle_bg.jpg" alt="Castle" />
+        <img class="castle-bg-img ${theme.cls}" src="${theme.img}" alt="Castle" />
+        <div class="weather-layer">${weatherHtml}</div>
         ${nodes}
       </div>
+      <div class="weather-badge">${esc(u.region)} • ${theme.label}</div>
       ${c.pending_gold >= 10 ? `<button class="castle-collect-fab" onclick="collectGold()">+${fmtCompact(c.pending_gold)} Oltin</button>` : ""}
     </div>
 

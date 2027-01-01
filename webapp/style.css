@@ -290,6 +290,66 @@ body {
 }
 .castle-collect-fab:active { transform: scale(0.94); }
 
+/* REGIONAL LIVE WEATHER EFFECTS */
+.weather-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden;
+}
+.weather-badge {
+  position: absolute; left: 10px; top: 10px; z-index: 25;
+  background: rgba(10, 12, 18, 0.82); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 9px; font-size: 9.5px; font-weight: 700;
+  color: var(--gold-bright); backdrop-filter: blur(6px);
+}
+/* Snow (The North) */
+.snowflake {
+  position: absolute; top: -12px; width: 5px; height: 5px;
+  border-radius: 50%; background: rgba(255,255,255,0.9);
+  box-shadow: 0 0 6px rgba(255,255,255,0.75);
+  animation: snowFall linear infinite;
+}
+@keyframes snowFall {
+  0% { transform: translateY(0) translateX(0); opacity: 0.95; }
+  100% { transform: translateY(520px) translateX(35px); opacity: 0.15; }
+}
+/* Embers (Crownlands / Dragonstone / Iron Islands) */
+.ember {
+  position: absolute; bottom: -10px; width: 4px; height: 4px;
+  border-radius: 50%; background: #ff8c1a;
+  box-shadow: 0 0 8px #ff4500;
+  animation: emberRise linear infinite;
+}
+@keyframes emberRise {
+  0% { transform: translateY(0) translateX(0) scale(1); opacity: 0.95; }
+  100% { transform: translateY(-480px) translateX(28px) scale(0.4); opacity: 0; }
+}
+/* Rain (Stormlands) */
+.raindrop {
+  position: absolute; top: -20px; width: 1.5px; height: 18px;
+  background: linear-gradient(180deg, transparent, rgba(173,216,230,0.7));
+  transform: rotate(12deg);
+  animation: rainFall linear infinite;
+}
+@keyframes rainFall {
+  0% { transform: translateY(0) translateX(0) rotate(12deg); }
+  100% { transform: translateY(540px) translateX(-70px) rotate(12deg); }
+}
+/* Clouds / Mist (The Vale / Riverlands) */
+.mist-band {
+  position: absolute; width: 180%; height: 85px; left: -40%;
+  background: radial-gradient(ellipse at center, rgba(240,244,255,0.22), transparent 70%);
+  animation: mistDrift 18s ease-in-out infinite alternate;
+}
+@keyframes mistDrift {
+  0% { transform: translateX(-12%); }
+  100% { transform: translateX(12%); }
+}
+/* Region color grading filters */
+.castle-bg-img.region-dorne { filter: sepia(0.32) saturate(1.25) brightness(1.05); }
+.castle-bg-img.region-reach { filter: saturate(1.18) brightness(1.05); }
+.castle-bg-img.region-westerlands { filter: sepia(0.14) saturate(1.22) contrast(1.04); }
+.castle-bg-img.region-stormlands { filter: brightness(0.84) contrast(1.1) saturate(0.85); }
+.castle-bg-img.region-iron { filter: brightness(0.86) contrast(1.08) saturate(0.75); }
+
 /* CARDS, BUTTONS, QUESTS, CHESTS */
 .glass-card {
   background: var(--glass); backdrop-filter: blur(12px);
