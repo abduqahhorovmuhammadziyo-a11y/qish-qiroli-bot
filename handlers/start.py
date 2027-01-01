@@ -203,12 +203,22 @@ async def cb_select_canonical_house(callback: CallbackQuery, state: FSMContext) 
 async def cb_path_custom(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
     await state.set_state(RegistrationStates.choose_region)
+    counts = await models.get_region_slot_counts()
     if callback.message:
         await safe_edit_text(
             callback.message,
-            texts.choose_region_text(),
-            reply_markup=inline.regions_kb(),
+            texts.choose_region_text() + "\n<i>Qavsdagi raqam: bo'sh / jami hududlar soni.</i>",
+            reply_markup=inline.regions_kb(counts),
         )
+
+
+@router.callback_query(F.data.startswith("reg:region_full:"))
+async def cb_region_full(callback: CallbackQuery) -> None:
+    region = (callback.data or "").split(":", 2)[-1]
+    await callback.answer(
+        f"❌ {region} hududidagi barcha yerlar band! Iltimos, boshqa hudud tanlang.",
+        show_alert=True,
+    )
 
 
 @router.callback_query(F.data.startswith("reg:region:"))
@@ -216,6 +226,14 @@ async def cb_select_region(callback: CallbackQuery, state: FSMContext) -> None:
     region = (callback.data or "").split(":", 2)[-1]
     if region not in REGIONS:
         await callback.answer("Noto'g'ri hudud.", show_alert=True)
+        return
+
+    counts = await models.get_region_slot_counts()
+    if counts.get(region, {}).get("free", 0) <= 0:
+        await callback.answer(
+            f"❌ {region} hududidagi barcha yerlar band! Boshqa hudud tanlang.",
+            show_alert=True,
+        )
         return
 
     await callback.answer(f"{region} tanlandi!")
@@ -292,6 +310,20 @@ async def cb_finish_registration(callback: CallbackQuery, state: FSMContext) -> 
             await state.clear()
             await callback.answer("Siz allaqachon ro'yxatdan o'tgansiz!")
             await show_main_dashboard(callback, callback.from_user.id)
+            return
+        if reason == "region_full":
+            await callback.answer(
+                f"❌ {data['region']} hududidagi barcha yerlar band! Boshqa hudud tanlang.",
+                show_alert=True,
+            )
+            counts = await models.get_region_slot_counts()
+            await state.set_state(RegistrationStates.choose_region)
+            if callback.message:
+                await safe_edit_text(
+                    callback.message,
+                    texts.choose_region_text(),
+                    reply_markup=inline.regions_kb(counts),
+                )
             return
         await callback.answer(
             "Bu xonadon nomi allaqachon band qilingan! Boshqasini tanlang.",

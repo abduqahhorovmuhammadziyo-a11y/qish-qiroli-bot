@@ -381,6 +381,44 @@ function renderMapMarkers(state) {
     `);
   }).addTo(markersLayer);
 
+  // Empty Province Plots (revealed smoothly on zoom: 15 in The North, 81 total)
+  (state.provinces || []).forEach((p) => {
+    if (p.is_taken) return;
+    const regKey = String(p.region || "").toLowerCase();
+    let rCls = "";
+    if (regKey.includes("north")) rCls = "north";
+    else if (regKey.includes("vale")) rCls = "vale";
+    else if (regKey.includes("crown")) rCls = "crown";
+    else if (regKey.includes("storm")) rCls = "storm";
+    else if (regKey.includes("dorne")) rCls = "dorne";
+
+    L.marker([p.y, p.x], {
+      zIndexOffset: p.is_capital ? 200 : 50,
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="empty-plot ${p.is_capital ? "is-capital" : ""} ${rCls}">
+          <div class="plot-marker-dot"></div>
+          <span class="plot-name-pill">${esc(p.name)}</span>
+        </div>`,
+        iconSize: [0, 0], iconAnchor: [0, 0],
+      }),
+    }).on("click", () => {
+      playSfx("click");
+      const note = p.is_capital && p.house
+        ? `Ushbu asosiy qasr <b>${esc(p.house)}</b> uchun ajratilgan. Botda /start orqali tanlashingiz mumkin.`
+        : `Bu hudud hozircha bo'sh. Botda /start → <b>O'z sulolamni yaratish</b> → <b>${esc(p.region)}</b> orqali egallash mumkin.`;
+      openSheet(`
+        <h3 style="font-family:Cinzel,serif;color:#d4af37;margin-bottom:8px;">${esc(p.name)}</h3>
+        <div class="glass-card stack">
+          <div class="row-item"><span>Hudud</span><strong>${esc(p.region)}</strong></div>
+          <div class="row-item"><span>Toifa</span><strong>${p.is_capital ? "Asosiy Qasr (Unique)" : "Hududiy Yer"}</strong></div>
+          <div class="row-item"><span>Holat</span><strong style="color:#68d391;">Bo'sh</strong></div>
+        </div>
+        <p style="font-size:11.5px;color:#9da4b8;text-align:center;">${note}</p>
+      `);
+    }).addTo(markersLayer);
+  });
+
   (state.castles || []).forEach((c) => {
     const ally = (c.alliance_name || "").toLowerCase();
     const cls = c.is_king ? "king" : (ally.includes("qora") || ally.includes("black") ? "blacks" : (ally.includes("yashil") || ally.includes("green") ? "greens" : "neutral"));

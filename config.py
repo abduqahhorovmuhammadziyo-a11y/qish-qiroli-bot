@@ -414,6 +414,119 @@ REGION_COORDS: Dict[str, Dict[str, float]] = {
     "Dorne": {"x": 53, "y": 10},
 }
 
+# ============================================================
+# VESTEROS HUDUD BO'LINMALARI (PROVINCE PLOTS — 81 TA)
+# Shimolda 15 ta hudud; asosiy 15 qasr alohida (is_capital=True)
+# ============================================================
+PROVINCE_SLOTS: List[Dict[str, Any]] = [
+    # --- THE NORTH (15 ta hudud) ---
+    {"id": "n_winterfell", "region": "The North", "name": "Winterfell", "x": 49, "y": 74, "is_capital": True, "house": "House Stark"},
+    {"id": "n_dreadfort", "region": "The North", "name": "Dreadfort", "x": 57, "y": 76, "is_capital": False},
+    {"id": "n_karhold", "region": "The North", "name": "Karhold", "x": 64, "y": 78, "is_capital": False},
+    {"id": "n_last_hearth", "region": "The North", "name": "Last Hearth", "x": 55, "y": 83, "is_capital": False},
+    {"id": "n_bear_island", "region": "The North", "name": "Bear Island", "x": 35, "y": 81, "is_capital": False},
+    {"id": "n_deepwood", "region": "The North", "name": "Deepwood Motte", "x": 39, "y": 75, "is_capital": False},
+    {"id": "n_torrhen", "region": "The North", "name": "Torrhen's Square", "x": 42, "y": 69, "is_capital": False},
+    {"id": "n_white_harbor", "region": "The North", "name": "White Harbor", "x": 56, "y": 65, "is_capital": False},
+    {"id": "n_hornwood", "region": "The North", "name": "Hornwood", "x": 60, "y": 70, "is_capital": False},
+    {"id": "n_barrowton", "region": "The North", "name": "Barrowton", "x": 38, "y": 63, "is_capital": False},
+    {"id": "n_moat_cailin", "region": "The North", "name": "Moat Cailin", "x": 49, "y": 60, "is_capital": False},
+    {"id": "n_cerwyn", "region": "The North", "name": "Castle Cerwyn", "x": 52, "y": 70, "is_capital": False},
+    {"id": "n_rills", "region": "The North", "name": "The Rills", "x": 33, "y": 68, "is_capital": False},
+    {"id": "n_widows_watch", "region": "The North", "name": "Widow's Watch", "x": 63, "y": 64, "is_capital": False},
+    {"id": "n_flint", "region": "The North", "name": "Flint's Finger", "x": 33, "y": 58, "is_capital": False},
+
+    # --- RIVERLANDS (10 ta hudud) ---
+    {"id": "r_harrenhal", "region": "Riverlands", "name": "Harrenhal", "x": 52, "y": 40, "is_capital": True, "house": "House Strong"},
+    {"id": "r_riverrun", "region": "Riverlands", "name": "Riverrun", "x": 44, "y": 45, "is_capital": True, "house": "House Tully"},
+    {"id": "r_raventree", "region": "Riverlands", "name": "Raventree Hall", "x": 47, "y": 49, "is_capital": True, "house": "House Blackwood"},
+    {"id": "r_stone_hedge", "region": "Riverlands", "name": "Stone Hedge", "x": 50, "y": 46, "is_capital": True, "house": "House Bracken"},
+    {"id": "r_twins", "region": "Riverlands", "name": "The Twins", "x": 44, "y": 53, "is_capital": False},
+    {"id": "r_seagard", "region": "Riverlands", "name": "Seagard", "x": 39, "y": 52, "is_capital": False},
+    {"id": "r_maidenpool", "region": "Riverlands", "name": "Maidenpool", "x": 57, "y": 44, "is_capital": False},
+    {"id": "r_pinkmaiden", "region": "Riverlands", "name": "Pinkmaiden", "x": 41, "y": 41, "is_capital": False},
+    {"id": "r_stoney_sept", "region": "Riverlands", "name": "Stoney Sept", "x": 46, "y": 38, "is_capital": False},
+    {"id": "r_darry", "region": "Riverlands", "name": "Castle Darry", "x": 54, "y": 46, "is_capital": False},
+
+    # --- THE VALE (8 ta hudud) ---
+    {"id": "v_eyrie", "region": "The Vale", "name": "The Eyrie", "x": 62, "y": 51, "is_capital": True, "house": "House Arryn"},
+    {"id": "v_runestone", "region": "The Vale", "name": "Runestone", "x": 68, "y": 50, "is_capital": True, "house": "House Royce"},
+    {"id": "v_gulltown", "region": "The Vale", "name": "Gulltown", "x": 67, "y": 46, "is_capital": False},
+    {"id": "v_heartshome", "region": "The Vale", "name": "Heart's Home", "x": 59, "y": 55, "is_capital": False},
+    {"id": "v_strongsong", "region": "The Vale", "name": "Strongsong", "x": 56, "y": 53, "is_capital": False},
+    {"id": "v_redfort", "region": "The Vale", "name": "Redfort", "x": 65, "y": 54, "is_capital": False},
+    {"id": "v_ironoaks", "region": "The Vale", "name": "Ironoaks", "x": 62, "y": 48, "is_capital": False},
+    {"id": "v_wickenden", "region": "The Vale", "name": "Wickenden", "x": 59, "y": 47, "is_capital": False},
+
+    # --- WESTERLANDS (8 ta hudud) ---
+    {"id": "w_casterly", "region": "Westerlands", "name": "Casterly Rock", "x": 34, "y": 35, "is_capital": True, "house": "House Lannister"},
+    {"id": "w_lannisport", "region": "Westerlands", "name": "Lannisport", "x": 35, "y": 32, "is_capital": False},
+    {"id": "w_crag", "region": "Westerlands", "name": "The Crag", "x": 33, "y": 41, "is_capital": False},
+    {"id": "w_golden_tooth", "region": "Westerlands", "name": "Golden Tooth", "x": 39, "y": 38, "is_capital": False},
+    {"id": "w_deep_den", "region": "Westerlands", "name": "Deep Den", "x": 42, "y": 34, "is_capital": False},
+    {"id": "w_silverhill", "region": "Westerlands", "name": "Silverhill", "x": 39, "y": 30, "is_capital": False},
+    {"id": "w_crakehall", "region": "Westerlands", "name": "Crakehall", "x": 33, "y": 27, "is_capital": False},
+    {"id": "w_ashemark", "region": "Westerlands", "name": "Ashemark", "x": 37, "y": 42, "is_capital": False},
+
+    # --- CROWNLANDS (8 ta hudud) ---
+    {"id": "c_dragonstone", "region": "Crownlands", "name": "Dragonstone", "x": 74, "y": 39, "is_capital": True, "house": "House Targaryen"},
+    {"id": "c_driftmark", "region": "Crownlands", "name": "Driftmark", "x": 70, "y": 38, "is_capital": True, "house": "House Velaryon"},
+    {"id": "c_rooks_rest", "region": "Crownlands", "name": "Rook's Rest", "x": 65, "y": 42, "is_capital": False},
+    {"id": "c_duskendale", "region": "Crownlands", "name": "Duskendale", "x": 61, "y": 42, "is_capital": False},
+    {"id": "c_rosby", "region": "Crownlands", "name": "Rosby", "x": 62, "y": 40, "is_capital": False},
+    {"id": "c_stokeworth", "region": "Crownlands", "name": "Stokeworth", "x": 58, "y": 40, "is_capital": False},
+    {"id": "c_crackclaw", "region": "Crownlands", "name": "Crackclaw Point", "x": 68, "y": 43, "is_capital": False},
+    {"id": "c_sharp_point", "region": "Crownlands", "name": "Sharp Point", "x": 71, "y": 34, "is_capital": False},
+
+    # --- THE REACH (10 ta hudud) ---
+    {"id": "re_highgarden", "region": "The Reach", "name": "Highgarden", "x": 41, "y": 22, "is_capital": True, "house": "House Tyrell"},
+    {"id": "re_oldtown", "region": "The Reach", "name": "Oldtown", "x": 34, "y": 14, "is_capital": True, "house": "House Hightower"},
+    {"id": "re_tumbleton", "region": "The Reach", "name": "Tumbleton", "x": 50, "y": 30, "is_capital": False},
+    {"id": "re_bitterbridge", "region": "The Reach", "name": "Bitterbridge", "x": 48, "y": 26, "is_capital": False},
+    {"id": "re_horn_hill", "region": "The Reach", "name": "Horn Hill", "x": 41, "y": 16, "is_capital": False},
+    {"id": "re_brightwater", "region": "The Reach", "name": "Brightwater Keep", "x": 35, "y": 19, "is_capital": False},
+    {"id": "re_goldengrove", "region": "The Reach", "name": "Goldengrove", "x": 41, "y": 27, "is_capital": False},
+    {"id": "re_ashford", "region": "The Reach", "name": "Ashford", "x": 47, "y": 21, "is_capital": False},
+    {"id": "re_blackcrown", "region": "The Reach", "name": "Blackcrown", "x": 32, "y": 11, "is_capital": False},
+    {"id": "re_shield", "region": "The Reach", "name": "Shield Islands", "x": 30, "y": 23, "is_capital": False},
+
+    # --- STORMLANDS (8 ta hudud) ---
+    {"id": "s_storms_end", "region": "Stormlands", "name": "Storm's End", "x": 66, "y": 27, "is_capital": True, "house": "House Baratheon"},
+    {"id": "s_summerhall", "region": "Stormlands", "name": "Summerhall", "x": 56, "y": 25, "is_capital": False},
+    {"id": "s_nightsong", "region": "Stormlands", "name": "Nightsong", "x": 52, "y": 19, "is_capital": False},
+    {"id": "s_blackhaven", "region": "Stormlands", "name": "Blackhaven", "x": 55, "y": 20, "is_capital": False},
+    {"id": "s_griffins", "region": "Stormlands", "name": "Griffin's Roost", "x": 63, "y": 23, "is_capital": False},
+    {"id": "s_stonehelm", "region": "Stormlands", "name": "Stonehelm", "x": 62, "y": 19, "is_capital": False},
+    {"id": "s_bronzegate", "region": "Stormlands", "name": "Bronzegate", "x": 61, "y": 31, "is_capital": False},
+    {"id": "s_evenfall", "region": "Stormlands", "name": "Evenfall Hall", "x": 72, "y": 27, "is_capital": False},
+
+    # --- DORNE (8 ta hudud) ---
+    {"id": "d_sunspear", "region": "Dorne", "name": "Sunspear", "x": 63, "y": 11, "is_capital": True, "house": "House Martell"},
+    {"id": "d_starfall", "region": "Dorne", "name": "Starfall", "x": 42, "y": 11, "is_capital": False},
+    {"id": "d_yronwood", "region": "Dorne", "name": "Yronwood", "x": 53, "y": 14, "is_capital": False},
+    {"id": "d_hellholt", "region": "Dorne", "name": "Hellholt", "x": 51, "y": 8, "is_capital": False},
+    {"id": "d_sandstone", "region": "Dorne", "name": "Sandstone", "x": 46, "y": 8, "is_capital": False},
+    {"id": "d_lemonwood", "region": "Dorne", "name": "Lemonwood", "x": 60, "y": 9, "is_capital": False},
+    {"id": "d_ghost_hill", "region": "Dorne", "name": "Ghost Hill", "x": 60, "y": 13, "is_capital": False},
+    {"id": "d_godsgrace", "region": "Dorne", "name": "Godsgrace", "x": 57, "y": 11, "is_capital": False},
+
+    # --- IRON ISLANDS (6 ta hudud) ---
+    {"id": "i_pyke", "region": "Iron Islands", "name": "Pyke", "x": 29, "y": 48, "is_capital": True, "house": "House Greyjoy"},
+    {"id": "i_harlaw", "region": "Iron Islands", "name": "Harlaw", "x": 31, "y": 50, "is_capital": False},
+    {"id": "i_great_wyk", "region": "Iron Islands", "name": "Great Wyk", "x": 25, "y": 46, "is_capital": False},
+    {"id": "i_old_wyk", "region": "Iron Islands", "name": "Old Wyk", "x": 27, "y": 44, "is_capital": False},
+    {"id": "i_orkmont", "region": "Iron Islands", "name": "Orkmont", "x": 32, "y": 46, "is_capital": False},
+    {"id": "i_blacktyde", "region": "Iron Islands", "name": "Blacktyde", "x": 27, "y": 51, "is_capital": False},
+]
+
+PLOT_BY_ID: Dict[str, Dict[str, Any]] = {p["id"]: p for p in PROVINCE_SLOTS}
+PLOT_BY_HOUSE: Dict[str, Dict[str, Any]] = {
+    p["house"]: p for p in PROVINCE_SLOTS if p.get("house")
+}
+PLOTS_BY_REGION: Dict[str, List[Dict[str, Any]]] = {}
+for _slot in PROVINCE_SLOTS:
+    PLOTS_BY_REGION.setdefault(_slot["region"], []).append(_slot)
+
 DEFAULT_ALLIANCES: List[str] = [
     "🖤 Qoralar (Blacks)",
     "💚 Yashillar (Greens)",

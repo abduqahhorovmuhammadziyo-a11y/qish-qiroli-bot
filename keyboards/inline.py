@@ -93,12 +93,26 @@ def canonical_houses_kb(
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def regions_kb() -> InlineKeyboardMarkup:
+def regions_kb(slot_counts: Optional[Dict[str, Dict[str, int]]] = None) -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = []
     row: List[InlineKeyboardButton] = []
+    slot_counts = slot_counts or {}
     for region in REGIONS:
         emoji = REGION_EMOJIS.get(region, "🗺")
-        row.append(InlineKeyboardButton(text=f"{emoji} {region}", callback_data=f"reg:region:{region}"))
+        info = slot_counts.get(region)
+        if info:
+            free = info["free"]
+            total = info["total"]
+            if free <= 0:
+                label = f"🔴 {region} (To'lgan)"
+                cb = f"reg:region_full:{region}"
+            else:
+                label = f"{emoji} {region} ({free}/{total})"
+                cb = f"reg:region:{region}"
+        else:
+            label = f"{emoji} {region}"
+            cb = f"reg:region:{region}"
+        row.append(InlineKeyboardButton(text=label, callback_data=cb))
         if len(row) == 2:
             rows.append(row)
             row = []

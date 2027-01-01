@@ -107,6 +107,10 @@ async def init_db() -> None:
         await _ensure_column(conn, "users", "builders_count", "INTEGER DEFAULT 1")
         await _ensure_column(conn, "users", "last_free_chest", "TIMESTAMP DEFAULT NULL")
         await _ensure_column(conn, "users", "shield_until", "TIMESTAMP DEFAULT NULL")
+        await _ensure_column(conn, "users", "plot_id", "TEXT")
+        await conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_plot_id ON users(plot_id) WHERE plot_id IS NOT NULL AND plot_id != '';"
+        )
 
         await conn.execute(
             """

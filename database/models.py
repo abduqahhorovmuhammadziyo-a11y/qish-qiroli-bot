@@ -20,8 +20,13 @@ from config import (
     MINE_MAX_ACCUMULATION_HOURS,
     PAYMENT_CARD_HOLDER,
     PAYMENT_CARD_NUMBER,
+    PLOT_BY_HOUSE,
+    PLOT_BY_ID,
+    PLOTS_BY_REGION,
+    PROVINCE_SLOTS,
     RECRUIT_PACKS,
     REGION_COORDS,
+    REGIONS,
     ROYAL_CHEST_COST_GOLD,
     SECOND_BUILDER_COST,
     SPY_ENERGY_COST,
@@ -371,6 +376,48 @@ async def get_taken_house_names() -> set[str]:
         return {row["house_name"] for row in rows}
 
 
+async def get_taken_plot_ids() -> set[str]:
+    async with get_db_connection() as conn:
+        cur = await conn.execute("SELECT plot_id FROM users WHERE plot_id IS NOT NULL AND plot_id != '';")
+        rows = await cur.fetchall()
+        return {row["plot_id"] for row in rows}
+
+
+async def get_region_slot_counts() -> Dict[str, Dict[str, int]]:
+    """Har bir hududdagi jami, band va bo'sh yerlar sonini qaytaradi."""
+    taken = await get_taken_plot_ids()
+    # Canonical house bilan olingan eski o'yinchilarni ham inobatga olish
+    taken_houses = await get_taken_house_names()
+    counts: Dict[str, Dict[str, int]] = {}
+    for reg in REGIONS:
+        slots = PLOTS_BY_REGION.get(reg, [])
+        used = sum(
+            1 for s in slots
+            if s["id"] in taken or (s.get("house") and s["house"] in taken_houses)
+        )
+        total = len(slots)
+        counts[reg] = {"total": total, "taken": used, "free": max(0, total - used)}
+    return counts
+
+
+async def pick_free_plot_in_region(region: str, house_name: str = "") -> Optional[str]:
+    """Xonadon uchun capital plot yoki hududdagi keyingi bo'sh plot ID sini qaytaradi."""
+    if house_name and house_name in PLOT_BY_HOUSE:
+        return PLOT_BY_HOUSE[house_name]["id"]
+
+    taken = await get_taken_plot_ids()
+    taken_houses = await get_taken_house_names()
+    slots = PLOTS_BY_REGION.get(region, [])
+    # Avval oddiy (capital bo'lmagan) bo'sh joylarni berish
+    for s in slots:
+        if not s.get("is_capital") and s["id"] not in taken:
+            return s["id"]
+    for s in slots:
+        if s["id"] not in taken and not (s.get("house") and s["house"] in taken_houses):
+            return s["id"]
+    return None
+
+
 async def create_user_with_castle(
     user_id: int,
     username: Optional[str],
@@ -389,6 +436,10 @@ async def create_user_with_castle(
     if bonus.get("bonus_key") == "army_size":
         start_army = int(start_army * (1.0 + bonus["bonus_value"]))
 
+    plot_id = await pick_free_plot_in_region(region, house_name if house_type == "canonical" else "")
+    if not plot_id:
+        return False, "region_full"
+
     now_str = utc_now_str()
     try:
         async with get_db_connection() as conn:
@@ -399,14 +450,14 @@ async def create_user_with_castle(
                     region, castle_name, gold, influence, army_power,
                     energy, alliance_id, is_king,
                     assassins_count, spies_count, counter_intel_level,
-                    builders_count, last_free_chest, shield_until, created_at
+                    builders_count, last_free_chest, shield_until, plot_id, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 1, NULL, NULL, ?);
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 1, NULL, NULL, ?, ?);
                 """,
                 (
                     user_id, username or "", lord_name.strip(), house_name.strip(),
                     house_type, region, castle_name.strip(), start_gold,
-                    STARTING_INFLUENCE, start_army, STARTING_ENERGY, alliance_id, now_str,
+                    STARTING_INFLUENCE, start_army, STARTING_ENERGY, alliance_id, plot_id, now_str,
                 ),
             )
             await conn.execute(
@@ -1490,7 +1541,7 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
         cur = await conn.execute(
             """
             SELECT u.user_id, u.lord_name, u.house_name, u.castle_name, u.region,
-                   u.army_power, u.influence, u.is_king,
+                   u.army_power, u.influence, u.is_king, u.plot_id,
                    a.name AS alliance_name,
                    COALESCE((SELECT COUNT(*) FROM dragons d WHERE d.user_id = u.user_id AND d.is_alive = 1), 0) AS dragons_count,
                    COALESCE((SELECT SUM(d.power) FROM dragons d WHERE d.user_id = u.user_id AND d.is_alive = 1), 0) AS dragon_power
@@ -1504,10 +1555,16 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
 
     region_buckets: Dict[str, int] = {}
     castles_list = []
+    owner_by_plot: Dict[str, Dict[str, Any]] = {}
+    owner_by_house: Dict[str, Dict[str, Any]] = {}
     for p in raw_players:
         reg = p["region"] or "Crownlands"
         cname = p["castle_name"] or ""
-        if cname in CASTLE_COORDS:
+        pid = p.get("plot_id") or ""
+        if pid and pid in PLOT_BY_ID:
+            slot = PLOT_BY_ID[pid]
+            x_val, y_val = float(slot["x"]), float(slot["y"])
+        elif cname in CASTLE_COORDS:
             base = CASTLE_COORDS[cname]
             x_val, y_val = float(base["x"]), float(base["y"])
         else:
@@ -1516,12 +1573,31 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
             region_buckets[reg] = idx + 1
             x_val = max(8.0, min(92.0, float(base["x"]) + (((idx % 3) - 1) * 4.5 if idx > 0 else 0)))
             y_val = max(8.0, min(92.0, float(base["y"]) + (((idx // 3) % 3) * 4.0 if idx > 0 else 0)))
-        castles_list.append({
+        c_obj = {
             "user_id": p["user_id"], "lord_name": p["lord_name"], "house_name": p["house_name"],
             "castle_name": cname, "region": reg, "alliance_name": p["alliance_name"] or "Betaraf",
             "total_power": int(p["army_power"]) + int(p["dragon_power"]),
             "dragons_count": int(p["dragons_count"]), "influence": int(p["influence"]),
-            "is_king": bool(p["is_king"]), "x": round(x_val, 1), "y": round(y_val, 1),
+            "is_king": bool(p["is_king"]), "plot_id": pid, "x": round(x_val, 1), "y": round(y_val, 1),
+        }
+        castles_list.append(c_obj)
+        if pid:
+            owner_by_plot[pid] = c_obj
+        owner_by_house[p["house_name"]] = c_obj
+
+    provinces = []
+    for s in PROVINCE_SLOTS:
+        owner = owner_by_plot.get(s["id"]) or (owner_by_house.get(s["house"]) if s.get("house") else None)
+        provinces.append({
+            "id": s["id"],
+            "region": s["region"],
+            "name": s["name"],
+            "x": s["x"],
+            "y": s["y"],
+            "is_capital": bool(s.get("is_capital")),
+            "house": s.get("house"),
+            "is_taken": owner is not None,
+            "owner": owner,
         })
 
     return {
@@ -1541,6 +1617,7 @@ async def get_webapp_state(user_id: int = 0) -> Dict[str, Any]:
         },
         "payment_card": {"number": PAYMENT_CARD_NUMBER, "holder": PAYMENT_CARD_HOLDER},
         "castles": castles_list,
+        "provinces": provinces,
         "ranking": {
             "first": ranking["first"], "second": ranking["second"],
             "third": ranking["third"], "top_list": ranking["top_list"],
