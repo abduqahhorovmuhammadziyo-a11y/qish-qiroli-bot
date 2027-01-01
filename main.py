@@ -26,6 +26,7 @@ from handlers import (
     assassins_router,
     castle_router,
     dragons_router,
+    quests_router,
     start_router,
     throne_router,
 )
@@ -142,6 +143,7 @@ async def run_bot() -> None:
     dp.include_router(assassins_router)
     dp.include_router(alliances_router)
     dp.include_router(dragons_router)
+    dp.include_router(quests_router)
     dp.errors.register(on_error)
 
     await setup_bot_ui(bot)

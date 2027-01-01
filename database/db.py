@@ -91,6 +91,8 @@ async def init_db() -> None:
                 assassins_count INTEGER DEFAULT 0,
                 spies_count INTEGER DEFAULT 0,
                 counter_intel_level INTEGER DEFAULT 1,
+                builders_count INTEGER DEFAULT 1,
+                last_free_chest TIMESTAMP DEFAULT NULL,
                 shield_until TIMESTAMP DEFAULT NULL,
                 created_at TIMESTAMP NOT NULL,
                 FOREIGN KEY (alliance_id) REFERENCES alliances(id) ON DELETE SET NULL
@@ -98,10 +100,12 @@ async def init_db() -> None:
             """
         )
 
-        # Mavjud 1-bosqich bazasiga yangi ustunlarni xavfsiz qo'shish
+        # Mavjud bazaga yangi ustunlarni xavfsiz qo'shish
         await _ensure_column(conn, "users", "assassins_count", "INTEGER DEFAULT 0")
         await _ensure_column(conn, "users", "spies_count", "INTEGER DEFAULT 0")
         await _ensure_column(conn, "users", "counter_intel_level", "INTEGER DEFAULT 1")
+        await _ensure_column(conn, "users", "builders_count", "INTEGER DEFAULT 1")
+        await _ensure_column(conn, "users", "last_free_chest", "TIMESTAMP DEFAULT NULL")
         await _ensure_column(conn, "users", "shield_until", "TIMESTAMP DEFAULT NULL")
 
         await conn.execute(
@@ -113,7 +117,41 @@ async def init_db() -> None:
                 barracks_level INTEGER DEFAULT 1,
                 assassin_guild_level INTEGER DEFAULT 0,
                 dragon_pit_level INTEGER DEFAULT 0,
+                tower_level INTEGER DEFAULT 0,
                 last_collected TIMESTAMP NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+            );
+            """
+        )
+        await _ensure_column(conn, "castles", "tower_level", "INTEGER DEFAULT 0")
+
+        # Aktiv qurilish taymerlari jadvali
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS active_upgrades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                building_type TEXT NOT NULL,
+                target_level INTEGER NOT NULL,
+                started_at TIMESTAMP NOT NULL,
+                finish_at TIMESTAMP NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+            );
+            """
+        )
+
+        # Kunlik topshiriqlar jadvali
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS daily_quests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                quest_date TEXT NOT NULL,
+                quest_code TEXT NOT NULL,
+                progress INTEGER DEFAULT 0,
+                target INTEGER NOT NULL,
+                claimed BOOLEAN DEFAULT 0,
+                UNIQUE(user_id, quest_date, quest_code),
                 FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
             );
             """

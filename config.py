@@ -90,60 +90,162 @@ DRAGON_LEVEL_UP_BASE_COST: int = 1000
 DRAGON_LEVEL_UP_POWER_BONUS: float = 0.15  # har level +15% kuch
 
 # ============================================================
-# BINOLAR VA NARXLAR (BASE BALANS)
+# 2.5D QAL'A IQTISODIYOTI VA FORMULALAR (MAX LVL 10)
 # ============================================================
-MINE_BASE_INCOME_PER_HOUR: int = 100
-MAX_BUILDING_LEVEL: int = 20
+MINE_BASE_INCOME_PER_HOUR: int = 150
+MINE_MAX_ACCUMULATION_HOURS: int = 6
+MAX_BUILDING_LEVEL: int = 10
+SECOND_BUILDER_COST: int = 2500
+INSTANT_FINISH_GOLD_PER_MINUTE: int = 5
+INSTANT_FINISH_MIN_GOLD: int = 5
 
 BUILDINGS_CONFIG: Dict[str, Dict[str, Any]] = {
-    "castle": {
+    "keep": {
         "field": "castle_level",
-        "name": "🏰 Qal'a Devori",
-        "base_cost": 400,
-        "cost_mult": 1.65,
-        "influence_gain": 35,
-        "desc": "Mudofaa quvvatini va obro'ni oshiradi (+5% taxt/qal'a himoyasi har daraja).",
+        "alias": "keep_level",
+        "name": "🏰 Asosiy Qal'a (Keep)",
+        "base_cost": 500,
+        "cost_mult": 1.80,
+        "base_time": 300,
+        "time_mult": 1.70,
+        "influence_gain": 50,
+        "desc": "Boshqa binolar darajasi Asosiy Qal'adan oshmasligi kerak.",
     },
     "mine": {
         "field": "mine_level",
+        "alias": "mine_level",
         "name": "⛏️ Oltin Koni",
-        "base_cost": 350,
-        "cost_mult": 1.60,
+        "base_cost": 200,
+        "cost_mult": 1.65,
+        "base_time": 60,
+        "time_mult": 1.60,
         "influence_gain": 20,
-        "desc": f"Soatlik oltin daromadini oshiradi (+{MINE_BASE_INCOME_PER_HOUR} oltin/soat har daraja).",
+        "desc": "Soatlik daromad: Lvl × 150 oltin/soat (maks. 6 soat to'planadi).",
     },
     "barracks": {
         "field": "barracks_level",
+        "alias": "barracks_level",
         "name": "⚔️ Kazarma",
-        "base_cost": 380,
-        "cost_mult": 1.60,
+        "base_cost": 300,
+        "cost_mult": 1.70,
+        "base_time": 120,
+        "time_mult": 1.60,
         "influence_gain": 25,
-        "desc": "Qo'shin yollash samaradorligini oshiradi va arzonlashtiradi.",
+        "desc": "Qo'shin limiti: Lvl × 300 (army_power limitdan oshmaydi).",
     },
-    "assassin_guild": {
+    "assassin": {
         "field": "assassin_guild_level",
-        "name": "🗡️ Assasinlar Gildiyasi",
+        "alias": "assassin_level",
+        "name": "🗡️ Assasinlar Boshpanasi",
         "base_cost": 500,
         "cost_mult": 1.75,
+        "base_time": 300,
+        "time_mult": 1.65,
         "influence_gain": 40,
-        "desc": "Maxfiy Assasinlar Jamiyatini ochadi (1-darajadan boshlab).",
+        "desc": "Suiqasd muvaffaqiyatiga +4% bonus har bir daraja uchun.",
     },
     "dragon_pit": {
         "field": "dragon_pit_level",
+        "alias": "dragon_pit_level",
         "name": "🐉 Ajdarho Ini",
-        "base_cost": 800,
+        "base_cost": 1000,
         "cost_mult": 1.80,
+        "base_time": 600,
+        "time_mult": 1.70,
         "influence_gain": 60,
-        "desc": "Ajdarholarni saqlash va parvarish qilish uchun in (1-darajadan boshlab).",
+        "desc": "Ajdarho jangovar kuchiga +5% bonus har bir daraja uchun.",
+    },
+    "tower": {
+        "field": "tower_level",
+        "alias": "tower_level",
+        "name": "🗼 Mudofaa Minorasi",
+        "base_cost": 400,
+        "cost_mult": 1.70,
+        "base_time": 180,
+        "time_mult": 1.60,
+        "influence_gain": 30,
+        "desc": "Qal'a himoya kuchiga +250 har bir daraja uchun.",
     },
 }
 
-RECRUIT_PACKS: Dict[str, Dict[str, Any]] = {
-    "small": {"label": "🛡️ +50 Kuch (150🪙)", "army": 50, "gold": 150, "energy": 5},
-    "medium": {"label": "⚔️ +200 Kuch (550🪙)", "army": 200, "gold": 550, "energy": 10},
-    "large": {"label": "🐎 +500 Kuch (1250🪙)", "army": 500, "gold": 1250, "energy": 15},
-    "elite": {"label": "🔥 +1200 Kuch (2800🪙)", "army": 1200, "gold": 2800, "energy": 20},
+# Bino kaliti aliaslari (eski 'castle' va 'assassin_guild' bilan moslik)
+BUILDING_KEY_ALIASES: Dict[str, str] = {
+    "castle": "keep",
+    "keep": "keep",
+    "mine": "mine",
+    "barracks": "barracks",
+    "assassin_guild": "assassin",
+    "assassin": "assassin",
+    "dragon_pit": "dragon_pit",
+    "tower": "tower",
 }
+
+# Qo'lda donalab qo'shin yollash turlari
+TROOP_TYPES: Dict[str, Dict[str, Any]] = {
+    "infantry": {
+        "code": "infantry",
+        "name": "Piyoda askar",
+        "emoji": "🛡️",
+        "gold_cost": 1,
+        "power": 1,
+        "energy_divisor": 10,  # math.ceil(soni / 10)
+    },
+    "archer": {
+        "code": "archer",
+        "name": "Kamonchi",
+        "emoji": "🏹",
+        "gold_cost": 2,
+        "power": 2,
+        "energy_divisor": 8,   # math.ceil(soni / 8)
+    },
+    "cavalry": {
+        "code": "cavalry",
+        "name": "Og'ir Otliq",
+        "emoji": "🐎",
+        "gold_cost": 5,
+        "power": 6,
+        "energy_divisor": 5,   # math.ceil(soni / 5)
+    },
+}
+
+# Tezkor qo'shin paketlari
+RECRUIT_PACKS: Dict[str, Dict[str, Any]] = {
+    "small": {"label": "🛡️ +100 Piyoda (100🪙)", "army": 100, "gold": 100, "energy": 10},
+    "medium": {"label": "🏹 +100 Kamonchi (200🪙)", "army": 200, "gold": 200, "energy": 13},
+    "large": {"label": "🐎 +50 Otliq (250🪙)", "army": 300, "gold": 250, "energy": 10},
+}
+
+# Kunlik topshiriqlar
+DAILY_QUESTS_CONFIG: Dict[str, Dict[str, Any]] = {
+    "tax_collector": {
+        "code": "tax_collector",
+        "title": "💰 Soliq Yig'uvchi",
+        "desc": "Qal'adan 1 marta oltin yig'ish",
+        "target": 1,
+        "reward_gold": 150,
+        "reward_energy": 0,
+    },
+    "commander": {
+        "code": "commander",
+        "title": "⚔️ Sarkarda",
+        "desc": "Kamida 50 ta askar yollash",
+        "target": 50,
+        "reward_gold": 200,
+        "reward_energy": 0,
+    },
+    "shadow_hunter": {
+        "code": "shadow_hunter",
+        "title": "🗡️ Soyalar Ovchisi",
+        "desc": "1 marta josuslik yoki suiqasd yuborish",
+        "target": 1,
+        "reward_gold": 250,
+        "reward_energy": 15,
+    },
+}
+
+# Resurs sandiqlari
+FREE_CHEST_COOLDOWN_HOURS: int = 6
+ROYAL_CHEST_COST_GOLD: int = 1500
 
 # ============================================================
 # AJDARHOLAR KATALOGI (GOLD VA PREMIUM)
@@ -198,7 +300,7 @@ DRAGONS_CATALOG: List[Dict[str, Any]] = [
         "gradient": "linear-gradient(135deg, #744210, #ecc94b)",
         "desc": "Oltin tangachali, ulug'vor va xavfli qirollik ajdarhosi.",
     },
-    # 2-toifa: Karta orqali haqiqiy pulga (tier='premium')
+    # 2-toifa: Karta orqali haqiqiy pulga (tier='premium') — maksimal 40,000 so'm
     {
         "code": "caraxes",
         "name": "Caraxes (Qonli Ilon)",
@@ -206,7 +308,7 @@ DRAGONS_CATALOG: List[Dict[str, Any]] = [
         "tier": "premium",
         "power": 8000,
         "price_gold": 0,
-        "price_uzs": 49000,
+        "price_uzs": 10000,
         "emoji": "🩸",
         "gradient": "linear-gradient(135deg, #4a0404, #e53e3e)",
         "desc": "Eng shafqatsiz va tezkor qizil ajdarho. Qonli alangasi dushman qal'alarini eritadi.",
@@ -218,7 +320,7 @@ DRAGONS_CATALOG: List[Dict[str, Any]] = [
         "tier": "premium",
         "power": 15000,
         "price_gold": 0,
-        "price_uzs": 99000,
+        "price_uzs": 20000,
         "emoji": "🟤",
         "gradient": "linear-gradient(135deg, #3c2208, #d69e2e)",
         "desc": "Qadimgi bronza tangachali bahaybat ajdarho. Ulkan quvvat va chidamlilik sohibi.",
@@ -230,7 +332,7 @@ DRAGONS_CATALOG: List[Dict[str, Any]] = [
         "tier": "premium",
         "power": 25000,
         "price_gold": 0,
-        "price_uzs": 149000,
+        "price_uzs": 30000,
         "emoji": "🖤",
         "gradient": "linear-gradient(135deg, #0d0d0d, #553c9a)",
         "desc": "Boshqa ajdarholarni ham yeydigan eng vahshiy yovvoyi qora yirtqich.",
@@ -242,7 +344,7 @@ DRAGONS_CATALOG: List[Dict[str, Any]] = [
         "tier": "premium",
         "power": 45000,
         "price_gold": 0,
-        "price_uzs": 249000,
+        "price_uzs": 40000,
         "emoji": "👑",
         "gradient": "linear-gradient(135deg, #1b2d1f, #d4af37)",
         "desc": "Vesteros osmonidagi eng ulkan va eng kuchli afsonaviy ajdarho. Taxt taqdirini hal qiladi!",
@@ -352,13 +454,36 @@ def get_house_bonus(house_name: str) -> Dict[str, Any]:
     }
 
 
+def normalize_building_key(building_key: str) -> str:
+    return BUILDING_KEY_ALIASES.get(building_key, building_key)
+
+
 def get_upgrade_cost(building_key: str, current_level: int, house_name: str = "") -> int:
-    cfg = BUILDINGS_CONFIG[building_key]
-    raw_cost = int(cfg["base_cost"] * (cfg["cost_mult"] ** current_level))
+    key = normalize_building_key(building_key)
+    cfg = BUILDINGS_CONFIG[key]
+    exponent = max(0, current_level - 1)
+    raw_cost = int(cfg["base_cost"] * (cfg["cost_mult"] ** exponent))
     bonus = get_house_bonus(house_name)
     if bonus.get("bonus_key") == "build_discount":
         raw_cost = int(raw_cost * (1.0 - bonus["bonus_value"]))
     return max(100, raw_cost)
+
+
+def get_upgrade_time_seconds(building_key: str, current_level: int) -> int:
+    key = normalize_building_key(building_key)
+    cfg = BUILDINGS_CONFIG[key]
+    exponent = max(0, current_level - 1)
+    return max(10, int(cfg["base_time"] * (cfg["time_mult"] ** exponent)))
+
+
+def get_barracks_army_limit(barracks_level: int) -> int:
+    return max(1, barracks_level) * 300
+
+
+def get_instant_finish_cost(remaining_seconds: float) -> int:
+    import math
+    minutes = max(1, math.ceil(max(0.0, remaining_seconds) / 60.0))
+    return max(INSTANT_FINISH_MIN_GOLD, minutes * INSTANT_FINISH_GOLD_PER_MINUTE)
 
 
 def get_counter_intel_cost(current_level: int) -> int:

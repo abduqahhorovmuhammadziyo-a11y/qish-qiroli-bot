@@ -70,6 +70,36 @@ class AllianceReq(BaseModel):
     name: str = ""
 
 
+class BuildStartReq(BaseModel):
+    user_id: int = Field(gt=0)
+    building_type: str
+
+
+class BuildFinishReq(BaseModel):
+    user_id: int = Field(gt=0)
+    building_type: str
+
+
+class BuyBuilderReq(BaseModel):
+    user_id: int = Field(gt=0)
+
+
+class TrainTroopsReq(BaseModel):
+    user_id: int = Field(gt=0)
+    troop_type: str = "infantry"  # infantry | archer | cavalry
+    count: int = Field(default=100, gt=0)
+
+
+class ClaimQuestReq(BaseModel):
+    user_id: int = Field(gt=0)
+    quest_code: str
+
+
+class OpenChestReq(BaseModel):
+    user_id: int = Field(gt=0)
+    chest_type: str  # free | royal
+
+
 @app.on_event("startup")
 async def _startup() -> None:
     await init_db()
@@ -220,6 +250,69 @@ async def api_alliance(req: AllianceReq) -> JSONResponse:
     return JSONResponse({
         "ok": ok,
         "message": msg,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/build_start")
+async def api_build_start(req: BuildStartReq) -> JSONResponse:
+    ok, msg, meta = await models.start_building_upgrade(req.user_id, req.building_type)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        **meta,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/build_finish_instant")
+async def api_build_finish_instant(req: BuildFinishReq) -> JSONResponse:
+    ok, msg = await models.finish_upgrade_instant(req.user_id, req.building_type)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/buy_builder")
+async def api_buy_builder(req: BuyBuilderReq) -> JSONResponse:
+    ok, msg = await models.buy_second_builder(req.user_id)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/train_troops")
+async def api_train_troops(req: TrainTroopsReq) -> JSONResponse:
+    ok, msg, meta = await models.recruit_troops_manual(req.user_id, req.troop_type, req.count)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        **meta,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/claim_quest")
+async def api_claim_quest(req: ClaimQuestReq) -> JSONResponse:
+    ok, msg = await models.claim_daily_quest(req.user_id, req.quest_code)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        "state": await models.get_webapp_state(req.user_id),
+    })
+
+
+@app.post("/api/open_chest")
+async def api_open_chest(req: OpenChestReq) -> JSONResponse:
+    ok, msg, reward = await models.open_chest(req.user_id, req.chest_type)
+    return JSONResponse({
+        "ok": ok,
+        "message": msg,
+        "reward": reward,
         "state": await models.get_webapp_state(req.user_id),
     })
 

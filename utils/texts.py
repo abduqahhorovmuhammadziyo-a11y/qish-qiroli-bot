@@ -166,7 +166,7 @@ def upgrade_menu_text(user: Dict[str, Any], castle: Dict[str, Any]) -> str:
         f"💰 Mavjud oltin: <b>{int(user['gold']):,}</b> 🪙\n",
     ]
     for key, cfg in BUILDINGS_CONFIG.items():
-        lvl = int(castle[cfg["field"]])
+        lvl = int(castle.get(cfg["field"], 0) or 0)
         if lvl >= MAX_BUILDING_LEVEL:
             cost_str = "MAKSIMAL"
         else:

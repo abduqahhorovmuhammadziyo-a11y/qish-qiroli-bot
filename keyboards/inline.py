@@ -44,6 +44,9 @@ def main_menu_kb(user_id: Optional[int] = None) -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(text="🤝 Ittifoqlar", callback_data="menu:alliances"),
+            InlineKeyboardButton(text="🎁 Topshiriq & Sandiq", callback_data="menu:quests"),
+        ],
+        [
             InlineKeyboardButton(text="🏆 Sezon Reytingi", callback_data="menu:ranking"),
         ],
     ])
@@ -131,7 +134,7 @@ def castle_menu_kb(pending_gold: int) -> InlineKeyboardMarkup:
 def upgrades_kb(user: Dict[str, Any], castle: Dict[str, Any]) -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = []
     for key, cfg in BUILDINGS_CONFIG.items():
-        lvl = int(castle[cfg["field"]])
+        lvl = int(castle.get(cfg["field"], 0) or 0)
         if lvl >= MAX_BUILDING_LEVEL:
             text = f"✅ {cfg['name']} (Max Lvl {lvl})"
             cb = "noop"
