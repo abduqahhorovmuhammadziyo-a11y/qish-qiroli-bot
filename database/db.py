@@ -36,7 +36,8 @@ async def get_db_connection() -> AsyncIterator[aiosqlite.Connection]:
     conn = await aiosqlite.connect(str(DB_PATH))
     conn.row_factory = aiosqlite.Row
     await conn.execute("PRAGMA foreign_keys = ON;")
-    await conn.execute("PRAGMA journal_mode = WAL;")
+    await conn.execute("PRAGMA journal_mode = DELETE;")
+    await conn.execute("PRAGMA synchronous = FULL;")
     try:
         yield conn
     finally:

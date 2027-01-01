@@ -27,12 +27,20 @@ CHAT_GROUP_ID: str = os.getenv("CHAT_GROUP_ID", "").strip()
 CHAT_GROUP_URL: str = os.getenv("CHAT_GROUP_URL", "").strip()
 BOT_USERNAME: str = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
 _env_db_path = os.getenv("DB_PATH", "").strip()
+_volume_dir = (
+    Path("/data")
+    if Path("/data").is_dir()
+    else (Path("/var/data") if Path("/var/data").is_dir() else None)
+)
 if _env_db_path:
-    DB_PATH: Path = Path(_env_db_path)
-elif Path("/data").exists() and os.access("/data", os.W_OK):
-    DB_PATH = Path("/data/shadow_of_the_dragon.db")
-elif Path("/var/data").exists() and os.access("/var/data", os.W_OK):
-    DB_PATH = Path("/var/data/shadow_of_the_dragon.db")
+    _candidate = Path(_env_db_path)
+    # Agar nisbiy yo'l berilgan bo'lsa va Volume (/data) mavjud bo'lsa — Volume ichiga saqlaymiz
+    if not _candidate.is_absolute() and _volume_dir is not None:
+        DB_PATH: Path = _volume_dir / _candidate.name
+    else:
+        DB_PATH: Path = _candidate
+elif _volume_dir is not None:
+    DB_PATH = _volume_dir / "shadow_of_the_dragon.db"
 else:
     DB_PATH = BASE_DIR / "shadow_of_the_dragon.db"
 

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config import BOT_USERNAME, DRAGONS_CATALOG, PAYMENT_CARD_HOLDER, PAYMENT_CARD_NUMBER
+from config import BOT_USERNAME, DB_PATH, DRAGONS_CATALOG, PAYMENT_CARD_HOLDER, PAYMENT_CARD_NUMBER
 from database import init_db, models
 from utils import chronicles
 
@@ -77,7 +77,15 @@ async def _startup() -> None:
 
 @app.get("/api/health")
 async def api_health() -> Dict[str, Any]:
-    return {"status": "online", "game": "Shadow of the Dragon: Westeros"}
+    users = await models.get_all_user_ids()
+    return {
+        "status": "online",
+        "game": "Shadow of the Dragon: Westeros",
+        "db_path": str(DB_PATH),
+        "db_exists": DB_PATH.exists(),
+        "data_dir_exists": Path("/data").is_dir(),
+        "users_count": len(users),
+    }
 
 
 @app.get("/api/state")
