@@ -493,6 +493,40 @@ async def set_user_alliance(user_id: int, alliance_id: Optional[int]) -> bool:
         return (cur.rowcount or 0) > 0
 
 
+async def is_alliance_name_taken(name: str) -> bool:
+    async with get_db_connection() as conn:
+        cur = await conn.execute(
+            "SELECT 1 FROM alliances WHERE LOWER(name) = LOWER(?) LIMIT 1;",
+            (name.strip(),),
+        )
+        return (await cur.fetchone()) is not None
+
+
+async def create_alliance_paid_cash(leader_id: int, name: str) -> Tuple[bool, str, Optional[int]]:
+    """Karta orqali to'lov tasdiqlanganda oltin yechmasdan ittifoq yaratish."""
+    clean = name.strip()
+    if len(clean) < 3 or len(clean) > 40:
+        return False, "Ittifoq nomi 3 tadan 40 tagacha belgi bo'lishi kerak.", None
+    async with get_db_connection() as conn:
+        cur = await conn.execute(
+            "SELECT 1 FROM alliances WHERE LOWER(name) = LOWER(?) LIMIT 1;",
+            (clean,),
+        )
+        if await cur.fetchone():
+            return False, "Bu nomdagi ittifoq allaqachon mavjud!", None
+        cur = await conn.execute(
+            "INSERT INTO alliances (name, leader_id, is_default) VALUES (?, ?, 0);",
+            (clean, leader_id),
+        )
+        new_id = int(cur.lastrowid)
+        await conn.execute(
+            "UPDATE users SET alliance_id = ? WHERE user_id = ?;",
+            (new_id, leader_id),
+        )
+        await conn.commit()
+        return True, f"🎉 <b>{clean}</b> ittifoqi yaratildi!", new_id
+
+
 async def create_alliance(leader_id: int, name: str) -> Tuple[bool, str, Optional[int]]:
     clean = name.strip()
     if len(clean) < 3 or len(clean) > 40:
@@ -504,7 +538,12 @@ async def create_alliance(leader_id: int, name: str) -> Tuple[bool, str, Optiona
         if not user:
             return False, "Foydalanuvchi topilmadi.", None
         if int(user["gold"]) < CREATE_ALLIANCE_COST:
-            return False, f"Oltin yetarli emas! Kerak: {CREATE_ALLIANCE_COST:,} 🪙, sizda: {int(user['gold']):,} 🪙.", None
+            shortfall = CREATE_ALLIANCE_COST - int(user["gold"])
+            return (
+                False,
+                f"Oltin yetarli emas! Kerak: {CREATE_ALLIANCE_COST:,} 🪙, sizda: {int(user['gold']):,} 🪙 (yana {shortfall:,} 🪙 kerak).",
+                None,
+            )
         cur = await conn.execute("SELECT 1 FROM alliances WHERE LOWER(name) = LOWER(?) LIMIT 1;", (clean,))
         if await cur.fetchone():
             return False, "Bu nomdagi ittifoq allaqachon mavjud!", None
@@ -774,21 +813,29 @@ async def recruit_troops_manual(user_id: int, troop_type: str, count: int) -> Tu
 
         limit = get_barracks_army_limit(int(row["barracks_level"] or 1))
         cur_army = int(row["army_power"])
+        cur_gold = int(row["gold"])
+        cur_energy = int(row["energy"])
         remaining_cap = max(0, limit - cur_army)
 
-        if (
-            int(row["gold"]) < need_gold
-            or int(row["energy"]) < need_energy
-            or cur_army + power_gain > limit
-        ):
-            msg = (
-                f"❌ <b>Resurs yoki quvvat yetarli emas!</b>\n"
-                f"Sizda bor: 💰 <b>{int(row['gold']):,} Oltin</b> | ⚡ <b>{int(row['energy'])} Energiya</b> | "
-                f"🏰 Limit: <b>{remaining_cap:,}</b> (Jami limit: {limit:,})\n"
-                f"{count:,} ta {tpl['name']} uchun kerak: 💰 <b>{need_gold:,} Oltin</b> | "
-                f"⚡ <b>{need_energy} Energiya</b> | ⚔️ Joy: <b>+{power_gain:,}</b>"
+        errors = []
+        if cur_gold < need_gold:
+            errors.append(
+                f"💰 Oltin yetarli emas: kerak <b>{need_gold:,}</b>, sizda <b>{cur_gold:,}</b> "
+                f"(yana <b>{need_gold - cur_gold:,} 🪙</b> kerak)"
             )
-            return False, msg, {}
+        if cur_energy < need_energy:
+            errors.append(
+                f"⚡ Energiya yetarli emas: kerak <b>{need_energy}</b>, sizda <b>{cur_energy}</b> "
+                f"(yana <b>{need_energy - cur_energy} ⚡</b> kerak)"
+            )
+        if cur_army + power_gain > limit:
+            errors.append(
+                f"🏰 Kazarmada joy yetarli emas: kerak <b>+{power_gain:,}</b>, bo'sh joy <b>{remaining_cap:,}</b> "
+                f"(Jami limit: {limit:,})"
+            )
+
+        if errors:
+            return False, "❌ <b>Qo'shin yollash imkonsiz:</b>\n" + "\n".join(errors), {}
 
         new_army = cur_army + power_gain
         await conn.execute(
@@ -1063,15 +1110,52 @@ async def level_up_dragon(user_id: int, dragon_id: int) -> Tuple[bool, str]:
         return True, f"🔥 {d['dragon_name']} Lvl {lvl + 1} ga ko'tarildi! (+{power_gain:,} kuch, -{cost:,} 🪙)"
 
 
-async def create_payment(user_id: int, dragon_code: str, amount_uzs: int, receipt_file_id: str) -> int:
-    now_str = utc_now_str()
+async def is_receipt_duplicate(file_unique_id: str) -> bool:
+    if not file_unique_id:
+        return False
     async with get_db_connection() as conn:
         cur = await conn.execute(
-            "INSERT INTO payments (user_id, dragon_code, amount_uzs, receipt_file_id, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?);",
-            (user_id, dragon_code, amount_uzs, receipt_file_id, now_str),
+            "SELECT 1 FROM payments WHERE file_unique_id = ? LIMIT 1;",
+            (file_unique_id,),
         )
-        await conn.commit()
-        return int(cur.lastrowid)
+        return (await cur.fetchone()) is not None
+
+
+async def create_payment(
+    user_id: int,
+    dragon_code: str,
+    amount_uzs: int,
+    receipt_file_id: str,
+    file_unique_id: str = "",
+    payment_type: str = "dragon",
+    item_payload: str = "",
+) -> Tuple[Optional[int], str]:
+    now_str = utc_now_str()
+    try:
+        async with get_db_connection() as conn:
+            cur = await conn.execute(
+                """
+                INSERT INTO payments (
+                    user_id, dragon_code, amount_uzs, receipt_file_id,
+                    file_unique_id, payment_type, item_payload, status, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?);
+                """,
+                (
+                    user_id,
+                    dragon_code,
+                    amount_uzs,
+                    receipt_file_id,
+                    file_unique_id or None,
+                    payment_type,
+                    item_payload or dragon_code,
+                    now_str,
+                ),
+            )
+            await conn.commit()
+            return int(cur.lastrowid), "ok"
+    except sqlite3.IntegrityError:
+        return None, "duplicate"
 
 
 async def resolve_payment(payment_id: int, approve: bool) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -1083,21 +1167,51 @@ async def resolve_payment(payment_id: int, approve: bool) -> Tuple[bool, str, Op
         if pay["status"] != "pending":
             return False, f"Bu to'lov allaqachon ko'rib chiqilgan ({pay['status']}).", dict(pay)
 
+        pay_dict = dict(pay)
+        p_type = pay_dict.get("payment_type") or "dragon"
+        payload = pay_dict.get("item_payload") or pay_dict.get("dragon_code") or ""
+
         new_status = "approved" if approve else "rejected"
-        await conn.execute("UPDATE payments SET status = ? WHERE id = ?;", (new_status, payment_id))
-        dragon_tpl = DRAGON_BY_CODE.get(pay["dragon_code"])
-        if approve and dragon_tpl:
-            now_str = utc_now_str()
-            await conn.execute(
-                "INSERT INTO dragons (user_id, dragon_code, dragon_name, tier, power, level, is_alive, wounded_next_battle, created_at) VALUES (?, ?, ?, 'premium', ?, 1, 1, 0, ?);",
-                (pay["user_id"], dragon_tpl["code"], dragon_tpl["name"], dragon_tpl["power"], now_str),
+        if approve and p_type == "alliance":
+            # Yangi ittifoq yaratish (karta orqali to'langan)
+            cur_a = await conn.execute(
+                "SELECT 1 FROM alliances WHERE LOWER(name) = LOWER(?) LIMIT 1;",
+                (payload.strip(),),
             )
-            await conn.execute("UPDATE castles SET dragon_pit_level = MAX(1, dragon_pit_level) WHERE user_id = ?;", (pay["user_id"],))
+            if await cur_a.fetchone():
+                return False, f"«{payload}» nomli ittifoq allaqachon mavjud!", pay_dict
+            cur_ins = await conn.execute(
+                "INSERT INTO alliances (name, leader_id, is_default) VALUES (?, ?, 0);",
+                (payload.strip(), int(pay_dict["user_id"])),
+            )
+            new_ally_id = int(cur_ins.lastrowid)
+            await conn.execute(
+                "UPDATE users SET alliance_id = ? WHERE user_id = ?;",
+                (new_ally_id, int(pay_dict["user_id"])),
+            )
+            pay_dict["alliance_id"] = new_ally_id
+            pay_dict["alliance_name"] = payload.strip()
+        elif approve and p_type == "dragon":
+            dragon_tpl = DRAGON_BY_CODE.get(pay_dict["dragon_code"])
+            if dragon_tpl:
+                now_str = utc_now_str()
+                await conn.execute(
+                    "INSERT INTO dragons (user_id, dragon_code, dragon_name, tier, power, level, is_alive, wounded_next_battle, created_at) VALUES (?, ?, ?, 'premium', ?, 1, 1, 0, ?);",
+                    (pay_dict["user_id"], dragon_tpl["code"], dragon_tpl["name"], dragon_tpl["power"], now_str),
+                )
+                await conn.execute(
+                    "UPDATE castles SET dragon_pit_level = MAX(1, dragon_pit_level) WHERE user_id = ?;",
+                    (pay_dict["user_id"],),
+                )
+                pay_dict["dragon_name"] = dragon_tpl["name"]
+            else:
+                pay_dict["dragon_name"] = pay_dict["dragon_code"]
+
+        await conn.execute("UPDATE payments SET status = ? WHERE id = ?;", (new_status, payment_id))
         await conn.commit()
-        result_pay = dict(pay)
-        result_pay["status"] = new_status
-        result_pay["dragon_name"] = dragon_tpl["name"] if dragon_tpl else pay["dragon_code"]
-        return True, new_status, result_pay
+        pay_dict["status"] = new_status
+        pay_dict["payment_type"] = p_type
+        return True, new_status, pay_dict
 
 
 # ============================================================
@@ -1295,26 +1409,39 @@ async def get_season_ranking(limit: int = 20) -> Dict[str, Any]:
                    a.name AS alliance_name,
                    COALESCE((SELECT SUM(d.power) FROM dragons d WHERE d.user_id = u.user_id AND d.is_alive = 1), 0) AS dragon_power
             FROM users u
-            LEFT JOIN alliances a ON a.id = u.alliance_id
-            ORDER BY u.is_king DESC, u.influence DESC, (u.army_power + dragon_power) DESC
-            LIMIT ?;
-            """,
-            (limit,),
+            LEFT JOIN alliances a ON a.id = u.alliance_id;
+            """
         )
         rows = []
         for r in await cur.fetchall():
             d = dict(r)
-            d["total_power"] = int(d["army_power"]) + int(d["dragon_power"])
+            total_power = int(d["army_power"]) + int(d["dragon_power"])
+            d["total_power"] = total_power
+            d["rating_score"] = total_power + int(d["influence"]) + (int(d["gold"]) // 50)
             rows.append(d)
 
-    king = next((r for r in rows if r["user_id"] == holder_id), None)
-    others = [r for r in rows if r["user_id"] != holder_id]
+    # Agar taxt bo'sh bo'lsa: hammasi rating_score bo'yicha saralanadi
+    # Agar taxt egallangan bo'lsa: 1-o'rin Taxt egasi, qolganlari rating_score bo'yicha
+    if holder_id is None:
+        rows.sort(key=lambda x: (x["rating_score"], x["influence"], x["total_power"]), reverse=True)
+        first = rows[0] if len(rows) >= 1 else None
+        second = rows[1] if len(rows) >= 2 else None
+        third = rows[2] if len(rows) >= 3 else None
+    else:
+        king = next((r for r in rows if r["user_id"] == holder_id), None)
+        others = [r for r in rows if r["user_id"] != holder_id]
+        others.sort(key=lambda x: (x["rating_score"], x["influence"], x["total_power"]), reverse=True)
+        rows = ([king] if king else []) + others
+        first = king
+        second = others[0] if len(others) >= 1 else None
+        third = others[1] if len(others) >= 2 else None
+
     return {
         "throne": throne,
-        "first": king,
-        "second": others[0] if len(others) >= 1 else None,
-        "third": others[1] if len(others) >= 2 else None,
-        "top_list": rows,
+        "first": first,
+        "second": second,
+        "third": third,
+        "top_list": rows[:limit],
     }
 
 

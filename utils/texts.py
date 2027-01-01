@@ -478,14 +478,15 @@ def season_ranking_text(ranking: Dict[str, Any]) -> str:
             f"[{esc(third['house_name'])}] — {int(third['influence']):,} ⭐"
         )
 
-    lines.append("━━━━━━━━━━━━━━━━━━━━\n<b>Top-10 Lordlar:</b>")
+    lines.append("━━━━━━━━━━━━━━━━━━━━\n<b>Top-20 Lordlar:</b>")
     if not top_list:
         lines.append("<i>Hozircha ro'yxatda lordlar yo'q.</i>")
     else:
-        for idx, p in enumerate(top_list[:10], start=1):
+        for idx, p in enumerate(top_list[:20], start=1):
             crown = " 👑" if p.get("is_king") else ""
+            score = int(p.get("rating_score", p.get("total_power", 0)))
             lines.append(
                 f"{idx}. <b>Lord {esc(p['lord_name'])}</b>{crown} "
-                f"({esc(p['house_name'])}) — {int(p['influence']):,} ⭐ | 🔥 {int(p.get('total_power', p['army_power'])):,}"
+                f"({esc(p['house_name'])}) — 📊 <b>{score:,}</b> | ⭐ {int(p['influence']):,}"
             )
     return "\n".join(lines)

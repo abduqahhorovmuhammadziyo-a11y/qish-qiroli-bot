@@ -4,9 +4,15 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from config import CREATE_ALLIANCE_COST
+from config import (
+    ADMIN_IDS,
+    CREATE_ALLIANCE_COST,
+    CREATE_ALLIANCE_PRICE_UZS,
+    PAYMENT_CARD_HOLDER,
+    PAYMENT_CARD_NUMBER,
+)
 from database import models
 from keyboards import inline
 from utils import chronicles, texts
@@ -17,6 +23,8 @@ router = Router(name="alliances")
 
 class AllianceStates(StatesGroup):
     waiting_name = State()
+    waiting_payment_method = State()
+    waiting_receipt = State()
 
 
 async def safe_edit_text(message: Message, text: str, reply_markup=None) -> None:
@@ -86,26 +94,23 @@ async def cb_create_alliance_start(callback: CallbackQuery, state: FSMContext) -
     if not user:
         await callback.answer("Avval /start orqali ro'yxatdan o'ting!", show_alert=True)
         return
-    if int(user["gold"]) < CREATE_ALLIANCE_COST:
-        await callback.answer(
-            f"Oltin yetarli emas! Yangi ittifoq ochish narxi: {CREATE_ALLIANCE_COST:,} 🪙.",
-            show_alert=True,
-        )
-        return
 
     await callback.answer()
     await state.set_state(AllianceStates.waiting_name)
     await safe_edit_text(
         callback.message,
         f"➕ <b>YANGI ITTIFOQ OCHISH</b>\n"
-        f"💰 Narxi: <b>{CREATE_ALLIANCE_COST:,} 🪙</b>\n\n"
-        "Yangi ittifoq nomini yozing (masalan: <i>🔥 Qora Olov Ittifoqi</i>):\n"
+        f"• 💰 O'yin oltini bilan: <b>{CREATE_ALLIANCE_COST:,} 🪙</b>\n"
+        f"• 💳 Karta orqali: <b>{CREATE_ALLIANCE_PRICE_UZS:,} so'm</b>\n\n"
+        "Avval yangi ittifoq nomini yozing (masalan: <i>🔥 Qora Olov Ittifoqi</i>):\n"
         "<i>Bekor qilish uchun /cancel yozing.</i>",
         reply_markup=inline.back_to_main_kb(),
     )
 
 
 @router.message(AllianceStates.waiting_name, Command("cancel"))
+@router.message(AllianceStates.waiting_payment_method, Command("cancel"))
+@router.message(AllianceStates.waiting_receipt, Command("cancel"))
 async def msg_cancel_create_alliance(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer("Ittifoq yaratish bekor qilindi.", reply_markup=inline.back_to_main_kb())
@@ -116,21 +121,144 @@ async def msg_create_alliance_name(message: Message, state: FSMContext) -> None:
     if not message.from_user:
         return
     name = (message.text or "").strip()
-    ok, msg, _new_id = await models.create_alliance(message.from_user.id, name)
+    if len(name) < 3 or len(name) > 40:
+        await message.answer("❗ Ittifoq nomi 3 tadan 40 tagacha belgi bo'lishi kerak. Qaytadan kiriting:")
+        return
+
+    if await models.is_alliance_name_taken(name):
+        await message.answer("❗ Bu nomdagi ittifoq allaqachon mavjud! Boshqa nom kiriting:")
+        return
+
+    await state.update_data(alliance_name=name)
+    await state.set_state(AllianceStates.waiting_payment_method)
+
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=f"💰 O'yin oltini bilan ({CREATE_ALLIANCE_COST:,} Oltin)", callback_data="alliance:pay:gold")],
+            [InlineKeyboardButton(text=f"💳 Karta orqali naqd to'lov ({CREATE_ALLIANCE_PRICE_UZS:,} so'm)", callback_data="alliance:pay:card")],
+            [InlineKeyboardButton(text="❌ Bekor qilish", callback_data="menu:alliances")],
+        ]
+    )
+    await message.answer(
+        f"🚩 Ittifoq nomi: <b>{texts.esc(name)}</b>\n\n"
+        "To'lov usulini tanlang:",
+        reply_markup=kb,
+    )
+
+
+@router.callback_query(AllianceStates.waiting_payment_method, F.data == "alliance:pay:gold")
+async def cb_alliance_pay_gold(callback: CallbackQuery, state: FSMContext) -> None:
+    if not callback.from_user or not callback.message:
+        return
+    data = await state.get_data()
+    name = data.get("alliance_name", "")
+    ok, msg, _new_id = await models.create_alliance(callback.from_user.id, name)
     if not ok:
-        await message.answer(f"❗ {msg}\nQaytadan kiriting yoki /cancel yozing:")
+        await callback.answer(msg, show_alert=True)
         return
 
     await state.clear()
-    creator = await models.get_user(message.from_user.id)
-    if creator:
+    await callback.answer("🎉 Ittifoq muvaffaqiyatli yaratildi!", show_alert=True)
+    creator = await models.get_user(callback.from_user.id)
+    if creator and callback.bot:
         await chronicles.post_alliance_created(
-            message.bot,
+            callback.bot,
             creator["lord_name"],
             creator["house_name"],
             name,
         )
-    await message.answer(msg, reply_markup=inline.back_to_main_kb())
+    await safe_edit_text(callback.message, msg, reply_markup=inline.back_to_main_kb())
+
+
+@router.callback_query(AllianceStates.waiting_payment_method, F.data == "alliance:pay:card")
+async def cb_alliance_pay_card(callback: CallbackQuery, state: FSMContext) -> None:
+    if not callback.message:
+        return
+    data = await state.get_data()
+    name = data.get("alliance_name", "")
+    await callback.answer()
+    await state.set_state(AllianceStates.waiting_receipt)
+
+    await safe_edit_text(
+        callback.message,
+        f"💳 <b>YANGI ITTIFOQ UCHUN TO'LOV</b>\n"
+        f"🚩 Ittifoq nomi: <b>{texts.esc(name)}</b>\n"
+        f"💰 Summa: <b>{CREATE_ALLIANCE_PRICE_UZS:,} so'm</b>\n\n"
+        f"💳 Karta: <code>{texts.esc(PAYMENT_CARD_NUMBER)}</code>\n"
+        f"👤 Karta egasi: <b>{texts.esc(PAYMENT_CARD_HOLDER)}</b>\n\n"
+        "📸 <b>To'lovni amalga oshirgach, chek rasmini (skrinshot) shu yerga yuboring!</b>\n"
+        "<i>Bekor qilish uchun /cancel yozing.</i>",
+        reply_markup=inline.payment_cancel_kb(),
+    )
+
+
+@router.message(AllianceStates.waiting_receipt, F.photo | F.document)
+async def msg_alliance_receipt(message: Message, state: FSMContext, bot: Bot) -> None:
+    if not message.from_user:
+        return
+    data = await state.get_data()
+    name = data.get("alliance_name", "").strip()
+    if not name:
+        await state.clear()
+        await message.answer("Xatolik: ittifoq nomi topilmadi. Qaytadan urinib ko'ring.")
+        return
+
+    is_photo = bool(message.photo)
+    receipt_file_id = message.photo[-1].file_id if is_photo else message.document.file_id
+    file_unique_id = message.photo[-1].file_unique_id if is_photo else message.document.file_unique_id
+
+    if await models.is_receipt_duplicate(file_unique_id):
+        await message.answer(
+            "❌ Bu chek avval yuborilgan! Soxta yoki takroriy chek yuborish taqiqlanadi.\n"
+            "<i>Iltimos, yangi to'lov chekini yuboring yoki /cancel bosing.</i>"
+        )
+        return
+
+    payment_id, _status = await models.create_payment(
+        user_id=message.from_user.id,
+        dragon_code="alliance",
+        amount_uzs=CREATE_ALLIANCE_PRICE_UZS,
+        receipt_file_id=receipt_file_id,
+        file_unique_id=file_unique_id,
+        payment_type="alliance",
+        item_payload=name,
+    )
+    if not payment_id:
+        await message.answer("❌ Bu chek avval yuborilgan! Soxta yoki takroriy chek yuborish taqiqlanadi.")
+        return
+
+    await state.clear()
+    user = await models.get_user(message.from_user.id)
+    if user and ADMIN_IDS:
+        caption = (
+            f"💳 <b>YANGI ITTIFOQ TO'LOVI #{payment_id}</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            f"👤 Lord: <b>{texts.esc(user['lord_name'])}</b> (ID: <code>{user['user_id']}</code>)\n"
+            f"🛡 Xonadon: <b>{texts.esc(user['house_name'])}</b>\n"
+            f"🚩 Ittifoq nomi: <b>{texts.esc(name)}</b>\n"
+            f"💰 Summa: <b>{CREATE_ALLIANCE_PRICE_UZS:,} so'm</b>"
+        )
+        kb = inline.admin_payment_kb(payment_id)
+        for admin_id in ADMIN_IDS:
+            try:
+                if is_photo:
+                    await bot.send_photo(chat_id=admin_id, photo=receipt_file_id, caption=caption, reply_markup=kb)
+                else:
+                    await bot.send_document(chat_id=admin_id, document=receipt_file_id, caption=caption, reply_markup=kb)
+            except Exception as e:
+                logger.warning("Adminga ittifoq cheki yuborishda xatolik: %s", e)
+
+    await message.answer(
+        f"✅ <b>Chek qabul qilindi! (To'lov #{payment_id})</b>\n"
+        f"🚩 Ittifoq: <b>{texts.esc(name)}</b>\n"
+        "Admin tasdiqlashi bilan ittifoq yaratiladi va siz uning Lideriga aylanasiz!",
+        reply_markup=inline.back_to_main_kb(),
+    )
+
+
+@router.message(AllianceStates.waiting_receipt)
+async def msg_alliance_invalid_receipt(message: Message) -> None:
+    await message.answer("📸 Iltimos, to'lov chekining <b>rasmini (skrinshot)</b> yoki <b>PDF faylini</b> yuboring!")
 
 
 @router.callback_query(F.data == "alliance:tribute")

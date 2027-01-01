@@ -140,13 +140,29 @@ async def msg_receive_receipt(message: Message, state: FSMContext, bot: Bot) -> 
 
     is_photo = bool(message.photo)
     receipt_file_id = message.photo[-1].file_id if is_photo else message.document.file_id
+    file_unique_id = message.photo[-1].file_unique_id if is_photo else message.document.file_unique_id
 
-    payment_id = await models.create_payment(
+    if await models.is_receipt_duplicate(file_unique_id):
+        await message.answer(
+            "❌ Bu chek avval yuborilgan! Soxta yoki takroriy chek yuborish taqiqlanadi.\n"
+            "<i>Iltimos, yangi to'lov chekini yuboring yoki /cancel bosing.</i>"
+        )
+        return
+
+    payment_id, status_code = await models.create_payment(
         user_id=message.from_user.id,
         dragon_code=dragon_code,
         amount_uzs=int(dragon["price_uzs"]),
         receipt_file_id=receipt_file_id,
+        file_unique_id=file_unique_id,
+        payment_type="dragon",
+        item_payload=dragon_code,
     )
+    if not payment_id:
+        await message.answer(
+            "❌ Bu chek avval yuborilgan! Soxta yoki takroriy chek yuborish taqiqlanadi."
+        )
+        return
     await state.clear()
 
     user = await models.get_user(message.from_user.id)
@@ -220,25 +236,46 @@ async def cb_admin_approve_payment(callback: CallbackQuery, bot: Bot) -> None:
             pass
 
     if pay:
+        p_type = pay.get("payment_type") or "dragon"
         winner = await models.get_user(int(pay["user_id"]))
-        if winner:
-            await chronicles.post_dragon_claimed(
-                bot,
-                winner["lord_name"],
-                winner["house_name"],
-                pay["dragon_name"],
-                int(winner.get("dragon_power_total") or 0),
-            )
-        try:
-            await bot.send_message(
-                chat_id=int(pay["user_id"]),
-                text=f"🔥 <b>Tabriklaymiz!</b>\n"
-                     f"To'lovingiz (#{payment_id}) tasdiqlandi! Afsonaviy "
-                     f"<b>{texts.esc(pay['dragon_name'])}</b> endi sizning xonadoningizga xizmat qiladi!",
-                reply_markup=inline.back_to_main_kb(),
-            )
-        except (TelegramForbiddenError, TelegramBadRequest):
-            pass
+        if p_type == "alliance":
+            ally_name = pay.get("alliance_name") or pay.get("item_payload") or "Ittifoq"
+            if winner:
+                await chronicles.post_alliance_created(
+                    bot,
+                    winner["lord_name"],
+                    winner["house_name"],
+                    ally_name,
+                )
+            try:
+                await bot.send_message(
+                    chat_id=int(pay["user_id"]),
+                    text=f"🚩 <b>Tabriklaymiz!</b>\n"
+                         f"To'lovingiz (#{payment_id}) tasdiqlandi! Yangi ittifoq "
+                         f"<b>{texts.esc(ally_name)}</b> yaratildi va siz uning Lideriga aylandingiz!",
+                    reply_markup=inline.back_to_main_kb(),
+                )
+            except (TelegramForbiddenError, TelegramBadRequest):
+                pass
+        else:
+            if winner:
+                await chronicles.post_dragon_claimed(
+                    bot,
+                    winner["lord_name"],
+                    winner["house_name"],
+                    pay["dragon_name"],
+                    int(winner.get("dragon_power_total") or 0),
+                )
+            try:
+                await bot.send_message(
+                    chat_id=int(pay["user_id"]),
+                    text=f"🔥 <b>Tabriklaymiz!</b>\n"
+                         f"To'lovingiz (#{payment_id}) tasdiqlandi! Afsonaviy "
+                         f"<b>{texts.esc(pay['dragon_name'])}</b> endi sizning xonadoningizga xizmat qiladi!",
+                    reply_markup=inline.back_to_main_kb(),
+                )
+            except (TelegramForbiddenError, TelegramBadRequest):
+                pass
 
 
 @router.callback_query(F.data.startswith("reject_pay_"))

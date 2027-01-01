@@ -49,6 +49,7 @@ PAYMENT_CARD_NUMBER: str = os.getenv("PAYMENT_CARD_NUMBER", "8600000000000000")
 PAYMENT_CARD_HOLDER: str = os.getenv("PAYMENT_CARD_HOLDER", "LORD TARGARYEN")
 
 # Telegram Mini App / FastAPI sozlamalari
+DEBUG: bool = os.getenv("DEBUG", "0").strip() in ("1", "true", "True", "yes")
 _raw_webapp = (
     os.getenv("WEBAPP_URL", "").strip()
     or os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
@@ -85,7 +86,8 @@ COUNTER_INTEL_BASE_COST: int = 350
 COUNTER_INTEL_COST_MULT: float = 1.55
 ASSASSINATION_ENERGY_COST: int = 30
 SPY_ENERGY_COST: int = 10
-CREATE_ALLIANCE_COST: int = 5000
+CREATE_ALLIANCE_COST: int = 15000
+CREATE_ALLIANCE_PRICE_UZS: int = 5000
 DRAGON_LEVEL_UP_BASE_COST: int = 1000
 DRAGON_LEVEL_UP_POWER_BONUS: float = 0.15  # har level +15% kuch
 
@@ -131,7 +133,7 @@ BUILDINGS_CONFIG: Dict[str, Dict[str, Any]] = {
         "base_time": 120,
         "time_mult": 1.60,
         "influence_gain": 25,
-        "desc": "Qo'shin limiti: Lvl × 300 (army_power limitdan oshmaydi).",
+        "desc": "Qo'shin limiti: Lvl × 1,000 (army_power limitdan oshmaydi).",
     },
     "assassin": {
         "field": "assassin_guild_level",
@@ -477,7 +479,7 @@ def get_upgrade_time_seconds(building_key: str, current_level: int) -> int:
 
 
 def get_barracks_army_limit(barracks_level: int) -> int:
-    return max(1, barracks_level) * 300
+    return max(1, barracks_level) * 1000
 
 
 def get_instant_finish_cost(remaining_seconds: float) -> int:

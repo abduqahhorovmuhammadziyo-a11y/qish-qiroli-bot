@@ -201,11 +201,20 @@ async def init_db() -> None:
                 dragon_code TEXT NOT NULL,
                 amount_uzs INTEGER NOT NULL,
                 receipt_file_id TEXT NOT NULL,
+                file_unique_id TEXT UNIQUE,
+                payment_type TEXT DEFAULT 'dragon',
+                item_payload TEXT DEFAULT '',
                 status TEXT DEFAULT 'pending',
                 created_at TIMESTAMP NOT NULL,
                 FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
             );
             """
+        )
+        await _ensure_column(conn, "payments", "file_unique_id", "TEXT")
+        await _ensure_column(conn, "payments", "payment_type", "TEXT DEFAULT 'dragon'")
+        await _ensure_column(conn, "payments", "item_payload", "TEXT DEFAULT ''")
+        await conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_file_unique_id ON payments(file_unique_id) WHERE file_unique_id IS NOT NULL AND file_unique_id != '';"
         )
 
         # 2-4 bosqich: Josuslik va Suiqasd tarixi
