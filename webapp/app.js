@@ -298,38 +298,77 @@ async function buyBuilder() {
 function updateMapLod() {
   if (!map) return;
   const z = map.getZoom();
-  const scale = Math.pow(2, z); // z=-1 => 0.5x, z=0 => 1.0x, z=1 => 2.0x, z=2 => 4.0x
+  const scale = Math.pow(2, z);
   const el = document.getElementById("westeros-map");
   const badge = document.getElementById("map-zoom-badge");
 
-  el.classList.remove("lod-low", "lod-mid", "lod-high");
-  let label = "Nuqta";
-  if (scale >= 2.2) { el.classList.add("lod-high"); label = "2.5D Qal'a"; }
-  else if (scale >= 1.2) { el.classList.add("lod-mid"); label = "Siluet"; }
-  else { el.classList.add("lod-low"); label = "Nuqta"; }
+  el.classList.remove("lod-low", "lod-mid", "lod-high", "lod-ultra");
+  let label = "Qirollik";
+  if (scale >= 6.0) { el.classList.add("lod-ultra"); label = "Ichki Qal'a"; }
+  else if (scale >= 2.6) { el.classList.add("lod-high"); label = "Barcha Hududlar"; }
+  else if (scale >= 1.5) { el.classList.add("lod-mid"); label = "Asosiy Qasrlar"; }
+  else { el.classList.add("lod-low"); label = "15 Qasr"; }
   badge.textContent = `Zoom: ${scale.toFixed(1)}x • ${label}`;
+}
+
+function drawKingdomBorders() {
+  // Crisp vector polygon borders for each Westeros kingdom (sharp at ANY zoom!)
+  const borders = [
+    // The North
+    { color: "#90cdf4", coords: [[88,30],[88,69],[76,68],[61,66],[56,57],[56,43],[58,31],[70,29]] },
+    // Iron Islands
+    { color: "#a0aec0", coords: [[53,23],[53,35],[43,35],[43,23]] },
+    // Riverlands
+    { color: "#68d391", coords: [[56,37],[56,55],[46,57],[37,55],[36,44],[40,38]] },
+    // The Vale
+    { color: "#e2e8f0", coords: [[58,56],[58,72],[47,73],[44,61],[48,55]] },
+    // Westerlands
+    { color: "#f6e05e", coords: [[44,29],[44,39],[36,42],[27,39],[27,29]] },
+    // Crownlands
+    { color: "#fc8181", coords: [[45,56],[45,77],[33,77],[33,57]] },
+    // The Reach
+    { color: "#48bb78", coords: [[32,29],[32,53],[16,52],[10,37],[13,26]] },
+    // Stormlands
+    { color: "#63b3ed", coords: [[32,53],[32,74],[17,73],[17,53]] },
+    // Dorne
+    { color: "#f6ad55", coords: [[16,37],[16,69],[5,66],[5,37]] },
+  ];
+
+  borders.forEach((b) => {
+    L.polygon(b.coords, {
+      color: b.color,
+      weight: 1.5,
+      opacity: 0.48,
+      dashArray: "5, 5",
+      fillColor: b.color,
+      fillOpacity: 0.04,
+      interactive: false,
+    }).addTo(map);
+  });
 }
 
 function initLeafletMap() {
   const bounds = [[0, 0], [100, 100]];
   map = L.map("westeros-map", {
     crs: L.CRS.Simple,
-    minZoom: -1,   // 0.5x
-    maxZoom: 2,    // 4.0x
-    zoomSnap: 0.2,
-    zoomDelta: 0.4,
+    minZoom: -0.5, // 0.7x
+    maxZoom: 4.5,  // ~22x crisp vector ultra-zoom!
+    zoomSnap: 0.25,
+    zoomDelta: 0.5,
     zoomControl: false,
     attributionControl: false,
-    maxBounds: [[-20, -20], [120, 120]],
+    maxBounds: [[-18, -18], [118, 118]],
   });
-  L.imageOverlay("/static/westeros_map.jpg", bounds, { opacity: 0.94 }).addTo(map);
+  L.imageOverlay("/static/westeros_map.jpg", bounds, { opacity: 0.96 }).addTo(map);
   map.fitBounds(bounds);
   map.on("zoomend", updateMapLod);
 
-  document.getElementById("btn-map-zin").onclick = () => map.zoomIn(0.5);
-  document.getElementById("btn-map-zout").onclick = () => map.zoomOut(0.5);
+  drawKingdomBorders();
 
-  // Clean subtle serif region labels for the new text-free Westeros war-table map
+  document.getElementById("btn-map-zin").onclick = () => map.zoomIn(0.75);
+  document.getElementById("btn-map-zout").onclick = () => map.zoomOut(0.75);
+
+  // Clean serif region labels (hidden when zoomed out, shown on zoom)
   [
     ["THE NORTH", 79, 48], ["IRON ISLANDS", 49, 28], ["THE VALE", 53, 62],
     ["RIVERLANDS", 46, 46], ["WESTERLANDS", 36, 33], ["CROWNLANDS", 39, 63],
@@ -381,16 +420,30 @@ function renderMapMarkers(state) {
     `);
   }).addTo(markersLayer);
 
-  // Empty Province Plots (revealed smoothly on zoom: 15 in The North, 81 total)
-  (state.provinces || []).forEach((p) => {
+  // Empty Province Plots — draw tiny irregular territory border polygons around each plot!
+  (state.provinces || []).forEach((p, idx) => {
     if (p.is_taken) return;
     const regKey = String(p.region || "").toLowerCase();
     let rCls = "";
-    if (regKey.includes("north")) rCls = "north";
-    else if (regKey.includes("vale")) rCls = "vale";
-    else if (regKey.includes("crown")) rCls = "crown";
-    else if (regKey.includes("storm")) rCls = "storm";
-    else if (regKey.includes("dorne")) rCls = "dorne";
+    let bColor = "#d4af37";
+    if (regKey.includes("north")) { rCls = "north"; bColor = "#90cdf4"; }
+    else if (regKey.includes("vale")) { rCls = "vale"; bColor = "#e2e8f0"; }
+    else if (regKey.includes("crown")) { rCls = "crown"; bColor = "#fc8181"; }
+    else if (regKey.includes("storm")) { rCls = "storm"; bColor = "#63b3ed"; }
+    else if (regKey.includes("dorne")) { rCls = "dorne"; bColor = "#f6ad55"; }
+
+    // Organic irregular mini-border polygon around this plot
+    const s = p.is_capital ? 2.5 : 1.7;
+    const j = (idx % 3) * 0.35;
+    L.polygon([
+      [p.y + s, p.x - s * 0.7 + j],
+      [p.y + s * 0.8 - j, p.x + s],
+      [p.y - s * 0.9, p.x + s * 0.8 + j],
+      [p.y - s, p.x - s * 0.9],
+    ], {
+      color: bColor, weight: 0.9, opacity: 0.36, dashArray: "3, 3",
+      fillColor: bColor, fillOpacity: 0.03, interactive: false,
+    }).addTo(markersLayer);
 
     L.marker([p.y, p.x], {
       zIndexOffset: p.is_capital ? 200 : 50,
@@ -428,6 +481,12 @@ function renderMapMarkers(state) {
         className: "",
         html: `<div class="lod-marker ${cls}">
           <div class="shield-pin">
+            <div class="mini-estate">
+              <span class="me-part me-keep">🏰</span>
+              <span class="me-part me-mine">⛏️</span>
+              <span class="me-part me-barr">⚔️</span>
+              <span class="me-part me-pit">${c.dragons_count > 0 ? "🐉" : "🗼"}</span>
+            </div>
             <svg class="shield-svg" viewBox="0 0 28 32">
               <path class="shield-fill" d="M14 2L3 6v10c0 7 4.7 12.1 11 14 6.3-1.9 11-7 11-14V6L14 2z" stroke="#f5d76e" stroke-width="2"/>
               <path d="M9 21v-8l2.5-2 2.5 2 2.5-2 2.5 2v8H9z" fill="#fff" opacity="0.9"/>

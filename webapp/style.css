@@ -93,13 +93,18 @@ body {
   background: rgba(12,14,20,0.9); border: 1px solid var(--gold);
   color: var(--gold-bright); font-size: 18px; font-weight: 700; cursor: pointer;
 }
+/* Region Labels — hidden when zoomed out, appear smoothly on zoom */
 .region-map-label {
+  display: none;
   font-family: "Cinzel", Georgia, serif; font-size: 11px; font-weight: 700;
-  letter-spacing: 1.5px; color: rgba(245,215,110,0.66);
+  letter-spacing: 1.5px; color: rgba(245,215,110,0.72);
   text-shadow: 0 2px 6px rgba(0,0,0,0.95); white-space: nowrap; pointer-events: none; text-align: center;
 }
+#westeros-map.lod-mid .region-map-label,
+#westeros-map.lod-high .region-map-label,
+#westeros-map.lod-ultra .region-map-label { display: block; }
 
-/* LOD MARKER STATES — Shield Power Badges (Taxtlar afsonasi style) */
+/* LOD MARKER STATES — Shield Power Badges */
 .lod-marker {
   display: flex; flex-direction: column; align-items: center;
   transform: translate(-50%, -50%); cursor: pointer; transition: transform 0.15s ease;
@@ -111,10 +116,10 @@ body {
   display: flex; flex-direction: column; align-items: center;
   filter: drop-shadow(0 3px 6px rgba(0,0,0,0.85));
 }
-.shield-svg { width: 28px; height: 32px; }
+.shield-svg { width: 26px; height: 30px; }
 .shield-power {
   margin-top: -6px;
-  font-size: 9px; font-weight: 800; color: #fff;
+  font-size: 8.5px; font-weight: 800; color: #fff;
   background: #14161f; border: 1.5px solid var(--gold);
   border-radius: 999px; padding: 1px 6px; white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0,0,0,0.75);
@@ -132,13 +137,40 @@ body {
   box-shadow: 0 3px 8px rgba(0,0,0,0.7);
 }
 
+/* Deep-zoom miniature estate layout (Castle + Mine + Barracks + Tower) */
+.mini-estate {
+  display: none;
+  position: relative;
+  width: 92px; height: 74px;
+  border: 1.5px dashed rgba(245, 215, 110, 0.72);
+  border-radius: 14px;
+  background: rgba(14, 18, 24, 0.58);
+  box-shadow: inset 0 0 18px rgba(0,0,0,0.65);
+  margin-bottom: 3px;
+}
+.mini-estate .me-part {
+  position: absolute;
+  font-size: 13px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.9));
+}
+.mini-estate .me-keep { left: 50%; top: 28%; transform: translate(-50%, -50%); font-size: 20px; }
+.mini-estate .me-mine { left: 16%; top: 68%; transform: translate(-50%, -50%); }
+.mini-estate .me-barr { right: 16%; top: 68%; transform: translate(50%, -50%); }
+.mini-estate .me-pit { left: 50%; top: 76%; transform: translate(-50%, -50%); font-size: 14px; }
+
 #westeros-map.lod-low .shield-svg { width: 20px; height: 23px; }
-#westeros-map.lod-low .shield-power { font-size: 7.5px; padding: 0 4px; margin-top: -5px; }
+#westeros-map.lod-low .shield-power { font-size: 7px; padding: 0 4px; margin-top: -5px; }
 #westeros-map.lod-mid .shield-svg { width: 28px; height: 32px; }
 #westeros-map.lod-mid .shield-banner { display: block; font-size: 8px; }
-#westeros-map.lod-high .shield-svg { width: 38px; height: 43px; }
-#westeros-map.lod-high .shield-power { font-size: 10px; padding: 1px 7px; }
-#westeros-map.lod-high .shield-banner { display: block; font-size: 9.5px; padding: 2px 8px; }
+#westeros-map.lod-high .shield-svg { width: 34px; height: 38px; }
+#westeros-map.lod-high .shield-power { font-size: 9.5px; padding: 1px 7px; }
+#westeros-map.lod-high .shield-banner { display: block; font-size: 9px; padding: 2px 7px; }
+
+/* ULTRA ZOOM: Reveal mini estate (keep + mine + barracks + pit) inside border */
+#westeros-map.lod-ultra .shield-svg { display: none; }
+#westeros-map.lod-ultra .mini-estate { display: block; }
+#westeros-map.lod-ultra .shield-power { font-size: 9.5px; padding: 1px 7px; }
+#westeros-map.lod-ultra .shield-banner { display: block; font-size: 9.5px; padding: 2px 8px; }
 
 .lod-marker.blacks .shield-fill { fill: #9b2c2c; }
 .lod-marker.greens .shield-fill { fill: #2f855a; }
@@ -146,28 +178,30 @@ body {
 .lod-marker.king .shield-fill { fill: #d4af37; }
 .lod-marker.king .shield-power { background: #4a1212; color: #f5d76e; border-color: #fff3c4; }
 
-/* EMPTY PROVINCE PLOTS (Revealed as you zoom in) */
+/* EMPTY PROVINCE PLOTS — only canonical 15 visible at mid zoom, all 81 at high/ultra */
 .empty-plot {
   display: none;
   flex-direction: column; align-items: center;
   transform: translate(-50%, -50%);
-  cursor: pointer; opacity: 0.82;
+  cursor: pointer; opacity: 0.9;
 }
+#westeros-map.lod-low .empty-plot.is-capital { display: flex; }
 #westeros-map.lod-mid .empty-plot.is-capital { display: flex; }
 #westeros-map.lod-high .empty-plot { display: flex; }
+#westeros-map.lod-ultra .empty-plot { display: flex; }
 
 .plot-marker-dot {
-  width: 12px; height: 12px; border-radius: 3px;
+  width: 11px; height: 11px; border-radius: 3px;
   transform: rotate(45deg);
   background: rgba(18, 22, 32, 0.72);
   border: 1.5px dashed rgba(212, 175, 55, 0.78);
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
 }
 .empty-plot.is-capital .plot-marker-dot {
-  width: 17px; height: 17px; border-radius: 4px;
-  background: rgba(38, 28, 12, 0.86);
+  width: 16px; height: 16px; border-radius: 4px;
+  background: rgba(38, 28, 12, 0.88);
   border: 2px solid #f5d76e;
-  box-shadow: 0 0 12px rgba(245, 215, 110, 0.55);
+  box-shadow: 0 0 12px rgba(245, 215, 110, 0.6);
 }
 .empty-plot.north .plot-marker-dot { border-color: #90cdf4; }
 .empty-plot.vale .plot-marker-dot { border-color: #e2e8f0; }
@@ -180,11 +214,12 @@ body {
   margin-top: 4px;
   font-size: 7.5px; font-weight: 700;
   color: #e2e8f0;
-  background: rgba(10, 12, 18, 0.82);
+  background: rgba(10, 12, 18, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 4px; padding: 0px 4px; white-space: nowrap;
 }
-#westeros-map.lod-high .plot-name-pill { display: block; }
+#westeros-map.lod-high .plot-name-pill,
+#westeros-map.lod-ultra .plot-name-pill { display: block; }
 .empty-plot.is-capital .plot-name-pill { color: #f5d76e; border-color: rgba(245,215,110,0.55); }
 
 .kings-landing-marker {
