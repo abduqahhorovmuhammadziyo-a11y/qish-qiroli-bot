@@ -16,17 +16,20 @@
     <!-- Sticky Top Resource Bar -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-icon">🐉</span>
+        <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.8">
+          <path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/>
+          <path d="M9 12l2 2 4-5"/>
+        </svg>
         <div>
           <h1>SHADOW OF THE DRAGON</h1>
           <p class="subtitle">Westeros • Sezon <span id="season-num">1</span></p>
         </div>
       </div>
       <div class="res-strip" id="res-strip">
-        <button class="pill-btn" id="btn-builders" title="Quruvchilar">🔨 1/2</button>
-        <span id="stat-gold">0🪙</span>
-        <span id="stat-energy">100⚡</span>
-        <button class="pill-btn" id="btn-sound" title="Ovoz">🔊</button>
+        <button class="pill-btn" id="btn-builders" title="Quruvchilar">1/2</button>
+        <span id="stat-gold">0</span>
+        <span id="stat-energy">100</span>
+        <button class="pill-btn" id="btn-sound" title="Ovoz">ON</button>
       </div>
     </header>
 
@@ -34,11 +37,16 @@
     <div id="coin-fx" class="coin-fx"></div>
 
     <main class="content">
-      <!-- TAB 1: REAL LEAFLET WESTEROS MAP -->
+      <!-- TAB 1: LOD ZOOM WESTEROS MAP -->
       <section id="tab-map" class="tab-panel active">
         <div class="map-frame">
-          <div id="westeros-map" class="leaflet-map"></div>
+          <div id="westeros-map" class="leaflet-map lod-low"></div>
           <div class="fog-overlay"></div>
+          <div class="map-zoom-badge" id="map-zoom-badge">Zoom: 1.0x • Nuqta</div>
+          <div class="map-zoom-controls">
+            <button id="btn-map-zin" aria-label="Zoom In">+</button>
+            <button id="btn-map-zout" aria-label="Zoom Out">−</button>
+          </div>
           <div class="map-legend">
             <span><i class="dot blacks"></i> Qoralar</span>
             <span><i class="dot greens"></i> Yashillar</span>
@@ -46,10 +54,10 @@
             <span><i class="dot king"></i> Qirol</span>
           </div>
         </div>
-        <p class="map-hint">🔍 Xaritani yaqinlashtiring / suring. Qal'ani bosib josuslik yoki suiqasd yuboring.</p>
+        <p class="map-hint">Pinch / + / − bilan yaqinlashtiring: 2.2x da to'liq 2.5D qal'alar ochiladi.</p>
       </section>
 
-      <!-- TAB 2: 2.5D LIVE CASTLE + QUESTS & CHESTS -->
+      <!-- TAB 2: 2.5D / 3D ISOMETRIC VALYRIAN CASTLE -->
       <section id="tab-castle" class="tab-panel">
         <div id="castle-panel"></div>
       </section>
@@ -57,14 +65,14 @@
       <!-- TAB 3: DRAGONS -->
       <section id="tab-dragons" class="tab-panel">
         <div class="section-title">
-          <h2>🐉 Mening Ajdarholarim</h2>
+          <h2>Mening Ajdarholarim</h2>
           <p>Ajdarholar kuchi umumiy jangovar qudratingizga qo'shiladi.</p>
         </div>
         <div id="my-dragons-list" class="stack"></div>
 
         <div class="section-title" style="margin-top:16px;">
-          <h2>🔥 Ajdarholar Bozori</h2>
-          <p>Oltin yoki karta orqali gigant ajdarholarni qo'lga kiriting (10k–40k so'm).</p>
+          <h2>Ajdarholar Bozori</h2>
+          <p>Oltin yoki karta orqali gigant ajdarholar (10,000 – 40,000 so'm).</p>
         </div>
         <div id="dragons-grid" class="dragons-grid"></div>
       </section>
@@ -74,15 +82,18 @@
         <div id="throne-hero" class="throne-hero"></div>
         <div id="podium-row" class="podium-row"></div>
         <div class="glass-card">
-          <h3>🏆 Top-20 Lordlar</h3>
+          <h3>Top-20 Lordlar</h3>
           <div id="ranking-list" class="ranking-list"></div>
         </div>
         <div class="glass-card" style="margin-top:12px;">
-          <h3>🤝 Ittifoqlar</h3>
+          <h3>Ittifoqlar</h3>
           <div id="alliances-list" class="stack"></div>
-          <div class="create-ally">
-            <input type="text" id="new-ally-name" placeholder="Yangi ittifoq nomi (5,000🪙)" maxlength="40" />
-            <button class="btn gold-btn" id="btn-create-ally">➕ Ochish</button>
+          <div class="create-ally-box">
+            <input type="text" id="new-ally-name" placeholder="Yangi ittifoq nomi..." maxlength="40" />
+            <div class="btn-grid">
+              <button class="btn gold-btn" id="btn-create-ally-gold">15,000 Oltin bilan ochish</button>
+              <button class="btn emerald-btn" id="btn-create-ally-card">5,000 so'm Karta orqali ochish</button>
+            </div>
           </div>
         </div>
       </section>
@@ -99,42 +110,55 @@
     <!-- Fullscreen 15-sec Live Battle Replay Arena -->
     <div id="battle-overlay" class="battle-overlay hidden">
       <div class="battle-header">
-        <span id="battle-round-title">⚔️ JANG BOSHLANMOQDA...</span>
+        <span id="battle-round-title">JANG BOSHLANMOQDA...</span>
         <button class="btn" id="btn-skip-battle">Skip &gt;&gt;</button>
       </div>
       <div class="battle-arena" id="battle-arena">
         <div class="fighter left">
           <div class="fighter-name" id="bat-att-name">Hujumchi</div>
           <div class="hp-bar"><div class="hp-fill att" id="bat-att-hp" style="width:100%;"></div></div>
-          <div class="fighter-sprite" id="bat-att-sprite">🛡️🐎</div>
+          <div class="fighter-sprite" id="bat-att-sprite">⚔</div>
         </div>
         <div class="battle-fx" id="battle-fx"></div>
         <div class="fighter right">
           <div class="fighter-name" id="bat-def-name">Himoyachi</div>
           <div class="hp-bar"><div class="hp-fill def" id="bat-def-hp" style="width:100%;"></div></div>
-          <div class="fighter-sprite" id="bat-def-sprite">🏰🛡️</div>
+          <div class="fighter-sprite" id="bat-def-sprite">♜</div>
         </div>
       </div>
       <div class="battle-log" id="battle-log"></div>
       <div class="battle-result hidden" id="battle-result"></div>
     </div>
 
-    <!-- Bottom Navigation -->
+    <!-- Bottom Navigation (Custom Gold SVG Icons) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="map">
-        <span>🗺️</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+          <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+        </svg>
         <small>Xarita</small>
       </button>
       <button class="nav-btn" data-tab="castle">
-        <span>🏰</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 21V9l4-3 4 3 4-3 4 3v12H4z"/>
+          <path d="M9 21v-5a3 3 0 0 1 6 0v5"/>
+          <path d="M4 9V4h3v2M17 4h3v5"/>
+        </svg>
         <small>Qal'a</small>
       </button>
       <button class="nav-btn" data-tab="dragons">
-        <span>🐉</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3c-2 2-5 3-7 3 0 4 2 7 5 9l-2 6 4-3 4 3-2-6c3-2 5-5 5-9-2 0-5-1-7-3z"/>
+          <circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/>
+        </svg>
         <small>Ajdarholar</small>
       </button>
       <button class="nav-btn" data-tab="throne">
-        <span>👑</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18l2-11 5 4 2-6 2 6 5-4 2 11H3z"/>
+          <line x1="3" y1="21" x2="21" y2="21"/>
+        </svg>
         <small>Taxt</small>
       </button>
     </nav>
